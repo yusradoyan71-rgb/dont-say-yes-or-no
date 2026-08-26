@@ -1,106 +1,67 @@
-# ⚡ English Taboo - Classroom Game (A1–A2)
+# 🚫 DON'T SAY YES OR NO! - Middle School English Game
 
-An interactive, projector-optimized **English Taboo game** designed specifically for **7th and 8th-grade students** learning English as a foreign language (CEFR A1–A2 level).
+An interactive, high-energy classroom web game crafted specifically for **7th and 8th grade English learners (A2–B1 CEFR level)**.
 
-Built with modern vanilla HTML5, CSS3, and JavaScript — **100% offline, zero installations, and zero server dependencies**.
-
----
-
-## 🚀 How to Start the Game
-
-You can run the game directly on any Windows PC or laptop:
-
-1. **Quickest Way**:
-   - Double-click `index.html` (or right-click → *Open with Google Chrome / Microsoft Edge / Firefox*).
-2. **Via Local Server (Optional)**:
-   - Run `npx serve` or `python -m http.server 8000` inside this folder and open `http://localhost:8000`.
+![Don't Say Yes or No](https://img.shields.io/badge/CEFR-A2--B1-indigo?style=for-the-badge)
+![Web Audio API](https://img.shields.io/badge/Sound-Web%20Audio%20API-emerald?style=for-the-badge)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Pure%20HTML%2FCSS%2FJS)-blue?style=for-the-badge)
 
 ---
 
-## 🎮 How to Play in the Classroom
+## 🎯 Game Concept
 
-1. **Setup Match**:
-   - Enter your **Team Names** (e.g., *Lions* vs *Eagles*, or *Team A* vs *Team B*).
-   - Select **Number of Rounds** (3, 5, 8, or 10 rounds).
-   - Set the **Turn Timer** (30s, 45s, 60s, or 90s — *60 seconds recommended*).
-   - Pick a starting team or let the **Coin Toss** decide.
-   - Choose a specific **Topic Category** (e.g., *School*, *Daily Routines*, *Food*, *Jobs*) or play with **All Categories**.
-2. **Gameplay Rules**:
-   - One student from the active team steps up to the screen as the **Speaker**.
-   - The speaker must describe the **Main English Word** at the top of the card to their teammates.
-   - **THE RULE**: The speaker **CANNOT say the main word OR any of the 5 forbidden words** written underneath it!
-   - Teammates shout out guesses.
-3. **Scoring Buttons & Actions**:
-   - **✓ Correct (+1 point)**: Click or press <kbd>Space</kbd> / <kbd>C</kbd> when teammates guess the word.
-   - **✕ Taboo (-1 point)**: Click or press <kbd>X</kbd> / <kbd>T</kbd> if the speaker accidentally uses a forbidden word.
-   - **⏭ Pass (0 points)**: Click or press <kbd>P</kbd> / <kbd>→</kbd> if the card is too difficult.
-   - **⏸ Pause**: Click or press <kbd>Esc</kbd> if the classroom needs a quick break or explanation.
-4. **Turn Intermission**:
-   - When the countdown reaches `0`, the turn ends with a fun sound effect.
-   - A recap screen displays the score gained and announces the next team.
-   - The next speaker walks to the board, and clicking **"Ready! Start Turn"** begins their turn.
-5. **Winner Ceremony**:
-   - After all rounds are finished, a victory screen triggers a **confetti explosion**, announces the winning team, and displays the complete match statistics!
+1. One student is the **PLAYER** in the hot seat.
+2. The teacher or classmates ask the student the question shown on the screen.
+3. The player must answer **without using any forbidden word**:
+   - ❌ **YES**
+   - ❌ **NO**
+   - ❌ **YEAH**
+   - ❌ **NOPE**
+   - ❌ **YEP**
+   - ❌ **NAH**
+4. If the player answers safely, the host clicks **`[ NEXT QUESTION ]`** to award **+1 point** and flip to the next question.
+5. If the player slips up and says any forbidden word, the host or classmates press **`[ 🚨 I HEARD YES! ]`** or **`[ 🚨 I HEARD NO! ]`** to catch them!
+6. Survive until the countdown timer hits 0 to win the round and trigger the victory celebration!
 
 ---
 
-## ⌨️ Keyboard & Wireless Presenter Shortcuts
+## ✨ Features
 
-Ideal for teachers using a wireless clicker or keyboard at the front desk:
+- 🎮 **Game-Show Challenge Aesthetic**: Vibrant dark theme with neon glows, card flip animations, and energetic UI.
+- 📽️ **Projector / Daylight High-Contrast Mode**: 1-click toggle for bright classrooms with sharp legibility.
+- ⏱️ **Real-Time Countdown Timer**: 30s, 60s, or 90s round lengths with visual SVG progress ring, danger pulses, and audio ticking.
+- 📚 **180+ Curated Questions**: Across 8 middle-school-friendly categories (Food, Gaming, School, Pop Culture, Animals, Sports, Habits, and Tricky Bait Traps).
+- 🔄 **Strict Non-Repeating Deck**: Questions never repeat within the same game.
+- 🔊 **100% Web Audio API Sound Effects**: Zero external mp3 downloads or network dependencies (Tick-tock, buzzer, fanfare, applause, success chimes).
+- 💡 **A2–B1 Survival Guide Drawer**: In-game cheat sheet teaching students alternative answers (*"Definitely!", "Never!", "Of course!", "I don't think so!", "Sometimes!"*).
+- 🏆 **Classroom Scoreboard**: Tracks scores across `Player 1`, `Player 2`, etc. during a class period.
+- 🎤 **Optional Voice Assistant Mode**: Experimental browser speech recognition for auto-catching forbidden words.
+
+---
+
+## ⌨️ Keyboard Shortcuts for Teachers & Hosts
 
 | Key | Action |
-| :--- | :--- |
-| <kbd>Space</kbd> or <kbd>C</kbd> or <kbd>↑</kbd> | **✓ Correct (+1 Point)** |
-| <kbd>X</kbd> or <kbd>T</kbd> or <kbd>↓</kbd> | **✕ Taboo (-1 Point)** |
-| <kbd>P</kbd> or <kbd>→</kbd> | **⏭ Pass (0 Points)** |
-| <kbd>S</kbd> | **🔊 Hear Word Pronunciation (Text-to-Speech)** |
-| <kbd>Esc</kbd> | **⏸ Pause / Resume Game** |
-| <kbd>F11</kbd> | **⛶ Toggle Fullscreen Mode** |
+|-----|--------|
+| <kbd>Space</kbd> or <kbd>→</kbd> | **Next Question** (Award +1 point & flip card) |
+| <kbd>Y</kbd> | **Catch "YES / YEAH / YEP"** 🚨 |
+| <kbd>N</kbd> | **Catch "NO / NOPE / NAH"** 🚨 |
+| <kbd>P</kbd> | **Next Player** (Advance to next student) |
+| <kbd>R</kbd> or <kbd>Enter</kbd> | **Play Again / Restart** |
+| <kbd>H</kbd> | **Home / Main Menu** |
+| <kbd>F</kbd> | **Toggle Fullscreen Projector Mode** |
+| <kbd>M</kbd> | **Mute / Unmute Sound Effects** |
 
 ---
 
-## 📽️ Projector & Classroom Features
+## 🚀 How to Run Locally
 
-- **☀️ Daylight / Projector Mode**: Click the Sun/Moon icon in the top header to toggle between **Neon Game Show (Dark Mode)** and **Daylight High-Contrast (Light Mode)** for bright classrooms.
-- **⛶ One-Click Fullscreen**: Maximizes the screen for interactive smartboards (Vestel/Promethean/SMART Board) and classroom projectors.
-- **🔊 Built-in Sound Engine**: Generated in real-time via Web Audio API (cheerful chime for correct guesses, buzzers for taboos, urgent countdown ticking for the last 10 seconds, and victory fanfare).
-- **🗣️ Audio Pronunciation**: Click the speaker icon `🔊` on any card to hear the native English pronunciation.
-- **📚 Deck Inspector & Custom Cards**: Click the book icon `📚` to search through all 218 cards or add your own weekly curriculum vocabulary words on the fly!
+You can open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) or serve it with any local static server:
 
----
+```bash
+# Using Python
+python -m http.server 8000
 
-## 📦 Vocabulary Deck Breakdown (218 Cards)
-
-Specially curated for 7th & 8th Grade Middle School English curriculum (CEFR A1–A2):
-
-1. **School & Education** (15 cards)
-2. **Family & People** (12 cards)
-3. **Food & Drinks** (20 cards)
-4. **Animals & Nature** (20 cards)
-5. **Jobs & Professions** (15 cards)
-6. **Hobbies, Sports & Entertainment** (15 cards)
-7. **Daily Routines & Chores** (10 cards)
-8. **Places in Town** (14 cards)
-9. **Transportation** (10 cards)
-10. **Clothes & Accessories** (12 cards)
-11. **Body & Health** (12 cards)
-12. **Weather & Seasons** (10 cards)
-13. **Technology & Media** (12 cards)
-14. **Common Verbs** (14 cards)
-15. **Common Adjectives & Feelings** (15 cards)
-16. **House & Furniture** (12 cards)
-*(Plus unlimited custom cards added via the Deck Inspector)*
-
----
-
-## 📁 File Structure
-
-```
-english-taboo-game/
-├── index.html     # Semantic HTML5 layout and game screens
-├── styles.css     # Responsive, high-contrast projector design system
-├── cards.js       # Database of 218 A1–A2 vocabulary cards
-├── audio.js       # Zero-dependency Web Audio API sound synthesizer
-├── app.js         # Game controller, timer, hotkeys, speech & confetti
-└── README.md      # User and teacher guide
+# Using Node / npx
+npx serve .
 ```

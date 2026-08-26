@@ -3,16 +3,23 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>English Taboo - Classroom Game (A1–A2)</title>
-  <meta name="description" content="An interactive English Taboo game for 7th & 8th grade classroom use. Features 200+ A1-A2 vocabulary cards, countdown timer, dual team scoring, and projector mode.">
+  <title>DON'T SAY YES OR NO! 🚫 - Middle School English Game (A2-B1)</title>
+  <meta name="description" content="A fast-paced interactive classroom English game for 7th and 8th graders. Answer questions without saying YES, NO, YEAH, NOPE, YEP, or NAH!">
+  <meta name="theme-color" content="#131722">
+
+  <!-- Google Fonts: Outfit & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <!-- Ambient background glow elements -->
-  <div class="bg-glow-orb orb-left" id="glow-team-a"></div>
-  <div class="bg-glow-orb orb-right" id="glow-team-b"></div>
+  <div class="bg-glow-orb orb-1"></div>
+  <div class="bg-glow-orb orb-2"></div>
+  <div class="bg-glow-orb orb-3"></div>
 
   <!-- Confetti Canvas for Victory Celebrations -->
   <canvas id="confetti-canvas"></canvas>
@@ -21,21 +28,28 @@
   <div id="app">
     <!-- Top Header Bar -->
     <header class="app-header">
-      <div class="brand-badge" id="btn-brand-home" title="Go to setup">
-        <span class="brand-icon">⚡</span>
-        <span class="brand-title">ENGLISH TABOO</span>
-        <span class="brand-sub">Classroom Edition</span>
+      <div class="brand-badge" id="btn-brand-home" title="Go to Main Menu" role="button" tabindex="0">
+        <span class="brand-icon">🚫</span>
+        <div class="brand-text">
+          <span class="brand-title">DON'T SAY YES OR NO!</span>
+          <span class="brand-sub">Classroom Edition • A2–B1</span>
+        </div>
       </div>
 
       <div class="header-actions">
-        <button class="icon-btn" id="btn-deck-browser" title="View Card Deck / Add Cards" aria-label="Deck Browser">
-          📚
+        <button class="header-btn" id="btn-open-tips" title="How to answer without YES or NO" aria-label="Survival Tips">
+          <span class="btn-icon">💡</span>
+          <span class="btn-label">Survival Tips</span>
+        </button>
+        <button class="header-btn" id="btn-open-leaderboard" title="Classroom Scoreboard" aria-label="Classroom Scoreboard">
+          <span class="btn-icon">🏆</span>
+          <span class="btn-label">Scoreboard</span>
         </button>
         <button class="icon-btn" id="btn-sound-toggle" title="Toggle Sound (Mute/Unmute)" aria-label="Toggle Sound">
           🔊
         </button>
-        <button class="icon-btn" id="btn-theme-toggle" title="Toggle Daylight/Projector Theme" aria-label="Toggle Theme">
-          ☀️
+        <button class="icon-btn" id="btn-theme-toggle" title="Toggle Projector / Dark Theme" aria-label="Toggle Theme">
+          📽️
         </button>
         <button class="icon-btn" id="btn-fullscreen-toggle" title="Toggle Fullscreen Projector Mode" aria-label="Toggle Fullscreen">
           ⛶
@@ -44,404 +58,514 @@
     </header>
 
     <!-- =========================================================================
-         SCREEN 1: SETUP & START SCREEN
+         SCREEN 1: MAIN SCREEN / SETUP
          ========================================================================= -->
-    <main class="screen active" id="screen-setup">
-      <div class="setup-container">
-        <div class="hero-banner">
-          <div class="hero-tag">🎓 7th &amp; 8th Grade A1–A2 Vocabulary</div>
-          <h1 class="hero-title">English Taboo</h1>
-          <p class="hero-description">
-            Describe the main English word to your team without saying any of the forbidden words!
+    <main class="screen active" id="screen-main">
+      <div class="main-container">
+        <!-- Hero Title Section -->
+        <div class="hero-section">
+          <div class="hero-badge">
+            <span class="pulse-dot"></span> 7th &amp; 8th Grade English Challenge
+          </div>
+          <h1 class="hero-title">
+            <span class="title-top">DON'T SAY</span>
+            <span class="title-bottom">YES OR NO! <span class="hero-emoji">🚫</span></span>
+          </h1>
+          <p class="hero-subtitle">
+            "Can you survive without saying YES or NO?"
           </p>
         </div>
 
+        <!-- Main Setup Card -->
         <div class="setup-card">
-          <!-- Team Setup -->
-          <div class="teams-config-grid">
-            <div class="team-input-box team-a-box">
-              <div class="team-box-header">
-                <span>🔵 Team A</span>
-                <span class="team-color-indicator">Color: Cyan</span>
-              </div>
-              <input type="text" id="input-team-a" class="team-input" value="Team A" maxlength="20" placeholder="Team A Name">
+          <!-- Forbidden Words Preview Banner -->
+          <div class="forbidden-preview">
+            <div class="forbidden-preview-label">
+              <span>⚠️</span> FORBIDDEN WORDS IN THIS GAME:
             </div>
-
-            <div class="team-input-box team-b-box">
-              <div class="team-box-header">
-                <span>🔴 Team B</span>
-                <span class="team-color-indicator">Color: Pink</span>
-              </div>
-              <input type="text" id="input-team-b" class="team-input" value="Team B" maxlength="20" placeholder="Team B Name">
+            <div class="forbidden-preview-tags">
+              <span class="forbidden-tag">❌ YES</span>
+              <span class="forbidden-tag">❌ NO</span>
+              <span class="forbidden-tag">❌ YEAH</span>
+              <span class="forbidden-tag">❌ NOPE</span>
+              <span class="forbidden-tag">❌ YEP</span>
+              <span class="forbidden-tag">❌ NAH</span>
             </div>
           </div>
 
-          <!-- Options Grid -->
-          <div class="options-grid">
-            <!-- Rounds Option -->
-            <div class="option-group">
-              <label class="option-label" for="select-rounds">
-                <span>🎯</span> Number of Rounds
-              </label>
-              <div class="segmented-control" id="rounds-selector">
-                <button type="button" class="segment-btn" data-value="3">3</button>
-                <button type="button" class="segment-btn active" data-value="5">5</button>
-                <button type="button" class="segment-btn" data-value="8">8</button>
-                <button type="button" class="segment-btn" data-value="10">10</button>
-              </div>
-            </div>
-
-            <!-- Timer Option -->
-            <div class="option-group">
-              <label class="option-label" for="select-timer">
-                <span>⏱️</span> Turn Timer
-              </label>
-              <div class="segmented-control" id="timer-selector">
-                <button type="button" class="segment-btn" data-value="30">30s</button>
-                <button type="button" class="segment-btn" data-value="45">45s</button>
-                <button type="button" class="segment-btn active" data-value="60">60s</button>
-                <button type="button" class="segment-btn" data-value="90">90s</button>
-              </div>
-            </div>
-
-            <!-- Starting Team Option -->
-            <div class="option-group">
-              <label class="option-label" for="select-starter">
-                <span>🎲</span> Starting Team
-              </label>
-              <select id="select-starter" class="select-dropdown">
-                <option value="A">Team A First</option>
-                <option value="B">Team B First</option>
-                <option value="random">🎲 Random (Coin Flip)</option>
-              </select>
-            </div>
-
-            <!-- Category Topic Filter -->
-            <div class="option-group">
-              <label class="option-label" for="select-category">
-                <span>📖</span> Topic Category
-              </label>
-              <select id="select-category" class="select-dropdown">
-                <option value="ALL">🌟 All Categories (200+ Cards)</option>
-                <!-- Populated dynamically from cards.js -->
-              </select>
-            </div>
-          </div>
-
-          <!-- Start CTA Button -->
-          <div class="cta-btn-container">
-            <button class="btn-start-game" id="btn-start-game">
-              <span>▶</span> START GAME
-            </button>
-            <div class="quick-tools-row">
-              <button type="button" class="text-link-btn" id="btn-browse-cards-link">Browse Card Deck (<span id="total-card-count">0</span> cards)</button>
-              <span>•</span>
-              <button type="button" class="text-link-btn" id="btn-reset-cards-link">Shuffle Deck</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- =========================================================================
-         SCREEN 2: ACTIVE GAMEPLAY ARENA
-         ========================================================================= -->
-    <main class="screen game-screen" id="screen-game">
-      <!-- Match Status Header Bar -->
-      <div class="match-bar">
-        <!-- Team A Score Badge -->
-        <div class="team-badge-score team-a" id="match-team-a">
-          <span class="team-avatar-icon">🔵</span>
-          <div class="team-meta">
-            <span class="team-live-name" id="live-name-team-a">Team A</span>
-            <span class="turn-indicator-pill">Speaking Now</span>
-          </div>
-          <span class="team-live-score" id="live-score-team-a">0</span>
-        </div>
-
-        <!-- Center Match Info -->
-        <div class="round-center-info">
-          <span class="round-badge" id="live-round-badge">Round 1 / 5</span>
-          <span class="cards-played-count" id="live-cards-count">Card 1</span>
-        </div>
-
-        <!-- Team B Score Badge -->
-        <div class="team-badge-score team-b" id="match-team-b">
-          <div class="team-meta" style="align-items: flex-end;">
-            <span class="team-live-name" id="live-name-team-b">Team B</span>
-            <span class="turn-indicator-pill">Speaking Now</span>
-          </div>
-          <span class="team-avatar-icon">🔴</span>
-          <span class="team-live-score" id="live-score-team-b">0</span>
-        </div>
-      </div>
-
-      <!-- Main Game Arena -->
-      <div class="game-arena">
-        <!-- Left Side: Current Turn Feed -->
-        <aside class="side-panel">
-          <h3 class="side-panel-title">This Turn</h3>
-          <ul class="turn-history-list" id="turn-history-list">
-            <!-- Populated during turn -->
-          </ul>
-        </aside>
-
-        <!-- Center Stage: The Taboo Card -->
-        <div class="card-stage">
-          <!-- Circular Countdown Timer -->
-          <div class="timer-container" id="timer-badge">
-            <svg class="timer-svg" viewBox="0 0 90 90">
-              <circle class="timer-circle-bg" cx="45" cy="45" r="40" />
-              <circle class="timer-circle-progress" id="timer-progress-ring" cx="45" cy="45" r="40" />
-            </svg>
-            <span class="timer-number" id="timer-display">60</span>
-          </div>
-
-          <!-- Taboo Card Surface -->
-          <div class="taboo-card" id="active-taboo-card">
-            <!-- Card Header Tags -->
-            <div class="card-header-meta">
-              <span class="category-pill" id="card-category">School</span>
-              <span class="level-pill" id="card-level">A1</span>
-            </div>
-
-            <!-- Main Guess Word -->
-            <div class="main-word-box">
-              <h2 class="main-word" id="card-main-word">TEACHER</h2>
-              <button class="btn-speak-word" id="btn-speak-word" title="Listen to pronunciation (Text-to-Speech)" aria-label="Listen to word">
-                🔊
+          <!-- Player Setup -->
+          <div class="player-config-section">
+            <label class="section-label" for="input-player-name">
+              <span>👤</span> Player Name / Number
+            </label>
+            <div class="player-input-row">
+              <input type="text" id="input-player-name" class="player-input" value="Player 1" maxlength="24" placeholder="Enter student name">
+              <button type="button" class="action-pill-btn" id="btn-next-player-name" title="Quick next player number">
+                + Next Player
               </button>
             </div>
+          </div>
 
-            <!-- Forbidden Divider -->
-            <div class="forbidden-divider">
-              <div class="divider-line"></div>
-              <div class="forbidden-label">
-                <span>🚫</span> FORBIDDEN WORDS
-              </div>
-              <div class="divider-line"></div>
-            </div>
-
-            <!-- 5 Forbidden Words -->
-            <div class="forbidden-list" id="card-forbidden-list">
-              <div class="forbidden-item"><span class="forbidden-cross">✕</span> School</div>
-              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Student</div>
-              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Lesson</div>
-              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Classroom</div>
-              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Teach</div>
+          <!-- Time Selection Section -->
+          <div class="timer-config-section">
+            <label class="section-label">
+              <span>⏱️</span> Select Round Duration
+            </label>
+            <div class="duration-button-grid" id="duration-selector">
+              <button type="button" class="duration-btn active" data-time="30">
+                <span class="dur-time">30</span>
+                <span class="dur-unit">SECONDS</span>
+                <span class="dur-badge">⚡ Quick Fire</span>
+              </button>
+              <button type="button" class="duration-btn" data-time="60">
+                <span class="dur-time">60</span>
+                <span class="dur-unit">SECONDS</span>
+                <span class="dur-badge">⭐ Standard</span>
+              </button>
+              <button type="button" class="duration-btn" data-time="90">
+                <span class="dur-time">90</span>
+                <span class="dur-unit">SECONDS</span>
+                <span class="dur-badge">🔥 Pro Challenge</span>
+              </button>
             </div>
           </div>
+
+          <!-- Question Category Selection -->
+          <div class="category-config-section">
+            <div class="category-header">
+              <label class="section-label" for="select-category">
+                <span>📚</span> Question Deck
+              </label>
+              <span class="deck-count-badge" id="deck-count-badge">180 Questions Loaded</span>
+            </div>
+            <select id="select-category" class="category-select">
+              <option value="ALL">🌟 All Categories (180+ Questions Mixed)</option>
+              <option value="🍕 Food & Drinks">🍕 Food & Drinks</option>
+              <option value="🏫 School & Friends">🏫 School & Friends</option>
+              <option value="🎮 Gaming & Tech">🎮 Gaming & Tech</option>
+              <option value="🎬 Movies & Music">🎬 Movies & Music</option>
+              <option value="🐾 Animals & Nature">🐾 Animals & Nature</option>
+              <option value="⚽ Sports & Hobbies">⚽ Sports & Hobbies</option>
+              <option value="⏰ Daily Life">⏰ Daily Life & Habits</option>
+              <option value="🧠 Tricky Baits">🧠 Tricky Baits (Trap Questions!)</option>
+              <option value="🚀 Dreams & Absurd">🚀 Dreams & Absurd</option>
+            </select>
+          </div>
+
+          <!-- Optional Voice Detection Toggle -->
+          <div class="mic-toggle-section">
+            <div class="mic-info">
+              <span class="mic-icon">🎤</span>
+              <div>
+                <span class="mic-title">Microphone Auto-Listen</span>
+                <span class="mic-desc">Optional AI speech detection (Manual buttons always remain active)</span>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-speech-rec">
+              <span class="slider round"></span>
+            </label>
+          </div>
+
+          <!-- START GAME BUTTON -->
+          <button type="button" class="btn-start-game" id="btn-start-game">
+            <span class="btn-start-icon">🚀</span>
+            <span class="btn-start-text">START GAME</span>
+          </button>
         </div>
 
-        <!-- Right Side: Turn Summary & Quick Tips -->
-        <aside class="side-panel">
-          <h3 class="side-panel-title">Hotkeys</h3>
-          <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;">
-            <div><span class="kbd-badge">Space</span> or <span class="kbd-badge">C</span> : Correct</div>
-            <div><span class="kbd-badge">X</span> or <span class="kbd-badge">T</span> : Taboo</div>
-            <div><span class="kbd-badge">P</span> or <span class="kbd-badge">→</span> : Pass</div>
-            <div><span class="kbd-badge">Esc</span> : Pause</div>
-            <div><span class="kbd-badge">S</span> : Audio Pronounce</div>
+        <!-- Mini How-To-Play Guide -->
+        <div class="rules-quick-guide">
+          <div class="rule-step">
+            <span class="step-num">1</span>
+            <span class="step-txt">One student is the <strong>PLAYER</strong>.</span>
           </div>
-        </aside>
-      </div>
-
-      <!-- Action Control Buttons Bar -->
-      <div class="controls-bar">
-        <button class="btn-game-action btn-correct" id="btn-correct" title="Correct (+1 Point) [Space or C]">
-          <span class="btn-action-icon">✓</span>
-          <span>CORRECT (+1)</span>
-          <span class="btn-shortcut-hint">Hotkey: Space / C</span>
-        </button>
-
-        <button class="btn-game-action btn-taboo" id="btn-taboo" title="Taboo Word Said (-1 Point) [X or T]">
-          <span class="btn-action-icon">✕</span>
-          <span>TABOO (-1)</span>
-          <span class="btn-shortcut-hint">Hotkey: X / T</span>
-        </button>
-
-        <button class="btn-game-action btn-pass" id="btn-pass" title="Pass Card (0 Points) [P or Right Arrow]">
-          <span class="btn-action-icon">⏭</span>
-          <span>PASS (0)</span>
-          <span class="btn-shortcut-hint">Hotkey: P / →</span>
-        </button>
-
-        <button class="btn-game-action btn-pause" id="btn-pause" title="Pause Game [Esc]">
-          <span class="btn-action-icon">⏸</span>
-          <span>PAUSE</span>
-          <span class="btn-shortcut-hint">Hotkey: Esc</span>
-        </button>
+          <div class="rule-step">
+            <span class="step-num">2</span>
+            <span class="step-txt">Students ask the large question on screen.</span>
+          </div>
+          <div class="rule-step">
+            <span class="step-num">3</span>
+            <span class="step-txt">The player answers <strong>without YES / NO</strong>!</span>
+          </div>
+          <div class="rule-step">
+            <span class="step-num">4</span>
+            <span class="step-txt">If they say a forbidden word, press <strong>I HEARD IT!</strong> 🚨</span>
+          </div>
+        </div>
       </div>
     </main>
 
     <!-- =========================================================================
-         SCREEN 3: GAME OVER / VICTORY SCREEN
+         SCREEN 2: ACTIVE GAMEPLAY SCREEN
          ========================================================================= -->
-    <main class="screen" id="screen-gameover">
-      <div class="gameover-container">
-        <div class="victory-header">
-          <div class="trophy-badge" id="victory-trophy">🏆</div>
-          <h1 class="winner-announcement" id="winner-headline">Team A Wins!</h1>
-          <p class="winner-subtitle" id="winner-subtitle">Great teamwork and English vocabulary mastery!</p>
-        </div>
+    <main class="screen" id="screen-game">
+      <div class="game-container">
+        <!-- Top Status Bar -->
+        <div class="game-status-bar">
+          <!-- Player Info -->
+          <div class="status-player-badge">
+            <span class="status-icon">👤</span>
+            <span class="status-player-name" id="game-player-name">PLAYER 1</span>
+          </div>
 
-        <div class="final-scoreboard-card">
-          <!-- Final Team A Column -->
-          <div class="final-team-column team-a" id="final-team-a-col">
-            <span class="winner-crown-tag" id="crown-team-a" style="display: none;">👑 WINNER</span>
-            <h2 class="final-team-name" id="final-name-team-a">Team A</h2>
-            <div class="final-team-score" id="final-score-team-a">14</div>
-            <div class="final-stats-breakdown">
-              <span>✓ <strong id="stats-correct-a">16</strong> Correct</span>
-              <span>✕ <strong id="stats-taboo-a">2</strong> Taboos</span>
-              <span>⏭ <strong id="stats-pass-a">3</strong> Passes</span>
+          <!-- Central Countdown Timer Display -->
+          <div class="status-timer-container" id="timer-box">
+            <div class="timer-ring-wrapper">
+              <svg class="timer-svg" viewBox="0 0 100 100">
+                <circle class="timer-svg-bg" cx="50" cy="50" r="44"></circle>
+                <circle class="timer-svg-progress" id="timer-progress-ring" cx="50" cy="50" r="44"></circle>
+              </svg>
+              <div class="timer-digital-content">
+                <span class="timer-label">TIME</span>
+                <span class="timer-value" id="game-timer-display">30</span>
+              </div>
             </div>
           </div>
 
-          <!-- Final Team B Column -->
-          <div class="final-team-column team-b" id="final-team-b-col">
-            <span class="winner-crown-tag" id="crown-team-b" style="display: none;">👑 WINNER</span>
-            <h2 class="final-team-name" id="final-name-team-b">Team B</h2>
-            <div class="final-team-score" id="final-score-team-b">11</div>
-            <div class="final-stats-breakdown">
-              <span>✓ <strong id="stats-correct-b">13</strong> Correct</span>
-              <span>✕ <strong id="stats-taboo-b">2</strong> Taboos</span>
-              <span>⏭ <strong id="stats-pass-b">1</strong> Passes</span>
+          <!-- Score & Stats -->
+          <div class="status-score-box">
+            <div class="score-item">
+              <span class="score-label">SCORE</span>
+              <span class="score-value" id="game-score-display">0</span>
+            </div>
+            <div class="score-divider"></div>
+            <div class="score-item">
+              <span class="score-label">SURVIVED</span>
+              <span class="score-value" id="game-survived-display">0</span>
             </div>
           </div>
         </div>
 
-        <div class="gameover-actions">
-          <button class="btn-play-again" id="btn-play-again">
-            🔄 PLAY AGAIN
+        <!-- Speech Detection Active Banner (If Enabled) -->
+        <div class="speech-active-banner hidden" id="speech-banner">
+          <span class="speech-dot"></span>
+          <span class="speech-text" id="speech-status-text">🎤 Mic listening for forbidden words...</span>
+        </div>
+
+        <!-- FORBIDDEN WORDS CONTAINER (Prominently Displayed) -->
+        <div class="forbidden-words-card">
+          <div class="forbidden-card-header">
+            <span class="forbidden-title-icon">🚫</span>
+            <span class="forbidden-title">FORBIDDEN WORDS:</span>
+            <span class="forbidden-subtitle">Do not speak any of these!</span>
+          </div>
+          <div class="forbidden-words-grid">
+            <div class="forbidden-pill" id="fb-yes">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">YES</span>
+            </div>
+            <div class="forbidden-pill" id="fb-no">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">NO</span>
+            </div>
+            <div class="forbidden-pill" id="fb-yeah">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">YEAH</span>
+            </div>
+            <div class="forbidden-pill" id="fb-nope">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">NOPE</span>
+            </div>
+            <div class="forbidden-pill" id="fb-yep">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">YEP</span>
+            </div>
+            <div class="forbidden-pill" id="fb-nah">
+              <span class="fb-cross">❌</span>
+              <span class="fb-word">NAH</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUESTION CARD -->
+        <div class="question-card" id="question-card">
+          <div class="card-top-row">
+            <span class="card-category-badge" id="card-category">🍕 Food & Drinks</span>
+            <span class="card-question-num" id="card-question-num">Question #1</span>
+          </div>
+
+          <div class="question-text-wrapper">
+            <p class="question-text" id="card-question-text">
+              Do you like pizza?
+            </p>
+          </div>
+
+          <!-- Dynamic Encouragement / Funny Reaction Toast -->
+          <div class="reaction-bubble" id="reaction-bubble">
+            <span class="reaction-icon">✨</span>
+            <span class="reaction-text" id="reaction-text">Answer without YES or NO!</span>
+          </div>
+
+          <!-- Answer Hint / Educational Alternative Helper -->
+          <div class="card-hint-drawer" id="card-hint-drawer">
+            <span class="hint-label">💡 Safe Response Idea:</span>
+            <span class="hint-example" id="card-hint-text">"I love it!" or "Definitely!"</span>
+          </div>
+        </div>
+
+        <!-- MAIN GAMEPLAY CONTROL BUTTONS -->
+        <div class="game-controls-container">
+          <!-- Next Question Button (Success / +1 Point) -->
+          <button type="button" class="btn-control btn-next-question" id="btn-next-question" title="Player survived this question! (+1 Point)">
+            <span class="ctrl-icon">⏩</span>
+            <div class="ctrl-text-group">
+              <span class="ctrl-main-text">NEXT QUESTION</span>
+              <span class="ctrl-sub-text">+1 Point Survived</span>
+            </div>
           </button>
-          <button class="btn-new-game" id="btn-new-game">
-            ⚙️ SETUP NEW GAME
-          </button>
+
+          <!-- Catch Buttons (Red Sirens) -->
+          <div class="catch-buttons-row">
+            <button type="button" class="btn-control btn-catch btn-catch-yes" id="btn-catch-yes" title="Trigger if player said YES, YEAH, or YEP">
+              <span class="ctrl-icon">🚨</span>
+              <div class="ctrl-text-group">
+                <span class="ctrl-main-text">I HEARD YES!</span>
+                <span class="ctrl-sub-text">Caught YES / YEAH / YEP</span>
+              </div>
+            </button>
+
+            <button type="button" class="btn-control btn-catch btn-catch-no" id="btn-catch-no" title="Trigger if player said NO, NOPE, or NAH">
+              <span class="ctrl-icon">🚨</span>
+              <div class="ctrl-text-group">
+                <span class="ctrl-main-text">I HEARD NO!</span>
+                <span class="ctrl-sub-text">Caught NO / NOPE / NAH</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Secondary Bottom Nav / Controls -->
+          <div class="secondary-controls-row">
+            <button type="button" class="btn-secondary" id="btn-game-new-player" title="Switch to next student">
+              <span>🔄</span> NEW PLAYER
+            </button>
+            <button type="button" class="btn-secondary" id="btn-game-tips" title="Show safe English answers">
+              <span>💡</span> SURVIVAL TIPS
+            </button>
+            <button type="button" class="btn-secondary" id="btn-game-home" title="Quit to Main Menu">
+              <span>🏠</span> HOME
+            </button>
+          </div>
+        </div>
+
+        <!-- Keyboard Shortcuts Bar (For Teacher/Host) -->
+        <div class="keyboard-hints">
+          <span class="kbd-badge"><kbd>Space</kbd> Next Question</span>
+          <span class="kbd-badge"><kbd>Y</kbd> Heard YES</span>
+          <span class="kbd-badge"><kbd>N</kbd> Heard NO</span>
+          <span class="kbd-badge"><kbd>P</kbd> New Player</span>
+          <span class="kbd-badge"><kbd>H</kbd> Home</span>
         </div>
       </div>
     </main>
 
-    <!-- Bottom Keyboard Legend for Classroom Teachers -->
-    <footer class="hotkeys-helper">
-      <span>⌨️ <strong>Clicker / Keyboard Controls:</strong></span>
-      <span><span class="kbd-badge">Space / C</span> Correct</span>
-      <span><span class="kbd-badge">X / T</span> Taboo</span>
-      <span><span class="kbd-badge">P / →</span> Pass</span>
-      <span><span class="kbd-badge">Esc</span> Pause</span>
-      <span><span class="kbd-badge">F11</span> Fullscreen</span>
-    </footer>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 1: TURN INTERMISSION / SWITCH TEAMS
-       ========================================================================= -->
-  <div class="modal-overlay" id="modal-turn-end">
-    <div class="modal-box">
-      <div class="modal-icon-badge">⌛</div>
-      <h2 class="modal-title" id="intermission-title">Time's Up!</h2>
-      <p class="modal-subtitle" id="intermission-subtitle">Turn Complete</p>
-
-      <div class="turn-recap-grid">
-        <div class="recap-stat-card correct">
-          <span class="stat-number" id="recap-correct-num">+0</span>
-          <span class="stat-title">Correct</span>
+    <!-- =========================================================================
+         MODAL 1: CAUGHT SCREEN (🚨 RED ALERT)
+         ========================================================================= -->
+    <div class="modal-backdrop" id="modal-caught" role="dialog" aria-modal="true">
+      <div class="modal-card modal-caught-card">
+        <div class="caught-header">
+          <div class="siren-animation">🚨</div>
+          <h2 class="caught-title">CAUGHT! 🚨</h2>
+          <div class="caught-subtitle">You said a forbidden word!</div>
         </div>
-        <div class="recap-stat-card taboo">
-          <span class="stat-number" id="recap-taboo-num">-0</span>
-          <span class="stat-title">Taboos</span>
-        </div>
-        <div class="recap-stat-card pass">
-          <span class="stat-number" id="recap-pass-num">0</span>
-          <span class="stat-title">Passes</span>
-        </div>
-      </div>
 
-      <div class="next-team-callout team-b" id="next-team-callout">
-        <span>👉 Next Up:</span>
-        <span class="next-team-name" id="intermission-next-team">Team B</span>
-        <span style="font-size: 0.85rem; opacity: 0.9;">Hand the board to the next speaker</span>
-      </div>
+        <div class="caught-detected-badge" id="caught-word-badge">
+          <span class="detected-icon">❌</span>
+          <span class="detected-word-text" id="caught-word-text">FORBIDDEN WORD DETECTED</span>
+        </div>
 
-      <div class="modal-actions">
-        <button class="btn-modal-primary" id="btn-next-turn-ready">
-          READY! START TURN ▶
-        </button>
+        <div class="caught-funny-reaction" id="caught-funny-reaction">
+          "OH NO! 😂 You said it!"
+        </div>
+
+        <!-- Score Summary -->
+        <div class="modal-stats-grid">
+          <div class="modal-stat-box">
+            <span class="stat-num" id="caught-score">0</span>
+            <span class="stat-name">FINAL SCORE</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="stat-num" id="caught-survived-count">0</span>
+            <span class="stat-name">QUESTIONS SURVIVED</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="stat-num" id="caught-time-lasted">0s</span>
+            <span class="stat-name">TIME LASTED</span>
+          </div>
+        </div>
+
+        <!-- Caught Actions -->
+        <div class="modal-actions-row">
+          <button type="button" class="btn-modal btn-primary" id="btn-caught-again">
+            <span>🔄</span> PLAY AGAIN
+          </button>
+          <button type="button" class="btn-modal btn-accent" id="btn-caught-next-player">
+            <span>👤</span> NEXT PLAYER
+          </button>
+          <button type="button" class="btn-modal btn-ghost" id="btn-caught-home">
+            <span>🏠</span> HOME
+          </button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- =========================================================================
-       MODAL 2: PAUSE MENU
-       ========================================================================= -->
-  <div class="modal-overlay" id="modal-pause">
-    <div class="modal-box">
-      <div class="modal-icon-badge">⏸️</div>
-      <h2 class="modal-title">Game Paused</h2>
-      <p class="modal-subtitle">Take a breather, teacher!</p>
+    <!-- =========================================================================
+         MODAL 2: VICTORY / SURVIVED SCREEN (🎉 CELEBRATION)
+         ========================================================================= -->
+    <div class="modal-backdrop" id="modal-victory" role="dialog" aria-modal="true">
+      <div class="modal-card modal-victory-card">
+        <div class="victory-header">
+          <div class="trophy-bounce">🏆</div>
+          <h2 class="victory-title">YOU SURVIVED! 🎉</h2>
+          <div class="victory-subtitle">Incredible English skills! You beat the countdown without saying YES or NO!</div>
+        </div>
 
-      <div class="modal-actions" style="flex-direction: column; gap: 10px;">
-        <button class="btn-modal-primary" id="btn-resume-game">
-          ▶ RESUME TURN
-        </button>
-        <button class="btn-modal-secondary" id="btn-end-turn-early">
-          ⏭ End This Turn Early
-        </button>
-        <button class="btn-modal-secondary" id="btn-exit-to-setup" style="color: #ef4444;">
-          ✕ Exit to Setup Menu
-        </button>
+        <div class="victory-rank-badge" id="victory-rank-badge">
+          <span class="rank-icon">👑</span>
+          <span class="rank-title" id="victory-rank-title">Vocabulary Champion</span>
+        </div>
+
+        <!-- Score Summary -->
+        <div class="modal-stats-grid">
+          <div class="modal-stat-box highlight-gold">
+            <span class="stat-num" id="victory-score">0</span>
+            <span class="stat-name">FINAL SCORE</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="stat-num" id="victory-survived-count">0</span>
+            <span class="stat-name">QUESTIONS SURVIVED</span>
+          </div>
+          <div class="modal-stat-box">
+            <span class="stat-num" id="victory-duration">30s</span>
+            <span class="stat-name">FULL TIME SURVIVED</span>
+          </div>
+        </div>
+
+        <!-- Victory Actions -->
+        <div class="modal-actions-row">
+          <button type="button" class="btn-modal btn-accent" id="btn-victory-next-player">
+            <span>👤</span> NEXT PLAYER
+          </button>
+          <button type="button" class="btn-modal btn-primary" id="btn-victory-again">
+            <span>🔄</span> PLAY AGAIN
+          </button>
+          <button type="button" class="btn-modal btn-ghost" id="btn-victory-home">
+            <span>🏠</span> HOME
+          </button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- =========================================================================
-       MODAL 3: TEACHER CARD DECK BROWSER & CUSTOM CARD CREATOR
-       ========================================================================= -->
-  <div class="modal-overlay" id="modal-deck">
-    <div class="modal-box card-browser-dialog">
-      <div class="dialog-header">
-        <div>
-          <h2 class="dialog-title">📚 English Taboo Deck Inspector</h2>
-          <p style="font-size: 0.85rem; color: var(--text-secondary);">
-            Browse, search or add custom vocabulary for your classroom lesson
-          </p>
+    <!-- =========================================================================
+         MODAL 3: SURVIVAL TIPS & CHEAT SHEET (EDUCATIONAL)
+         ========================================================================= -->
+    <div class="modal-backdrop" id="modal-tips" role="dialog" aria-modal="true">
+      <div class="modal-card modal-tips-card">
+        <div class="modal-card-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon">💡</span>
+            <h3>How to Answer Without YES or NO</h3>
+          </div>
+          <button type="button" class="btn-close-modal" id="btn-close-tips" aria-label="Close">✕</button>
         </div>
-        <button class="icon-btn" id="btn-close-deck" title="Close" aria-label="Close">✕</button>
-      </div>
 
-      <!-- Filters -->
-      <div class="browser-filters">
-        <input type="text" id="deck-search-input" class="search-input" placeholder="Search English word or topic...">
-        <select id="deck-category-filter" class="select-dropdown" style="max-width: 220px;">
-          <option value="ALL">All Categories</option>
-        </select>
-      </div>
+        <p class="tips-intro">
+          Use these smart English expressions (A2–B1) to answer questions without breaking the rules!
+        </p>
 
-      <!-- Scrollable Card Grid -->
-      <div class="cards-grid-scroll" id="deck-cards-container">
-        <!-- Rendered dynamically -->
-      </div>
+        <div class="tips-columns-grid">
+          <!-- Positive Alternatives -->
+          <div class="tips-group-box positive-group">
+            <div class="group-header">
+              <span>✅</span>
+              <h4>Instead of YES / YEAH / YEP</h4>
+            </div>
+            <ul class="tips-list" id="tips-positive-list">
+              <!-- Dynamically populated from SURVIVAL_CHEAT_SHEET -->
+            </ul>
+          </div>
 
-      <!-- Custom Card Form -->
-      <form class="custom-card-form" id="custom-card-form">
-        <strong style="font-size: 0.9rem; color: var(--accent-gold);">+ Add New Vocabulary Card for This Class</strong>
-        <div class="form-row">
-          <input type="text" id="custom-word" class="search-input" placeholder="Main Word (e.g. LAPTOP)" required>
-          <input type="text" id="custom-category" class="search-input" placeholder="Category (e.g. Technology)" required>
+          <!-- Negative Alternatives -->
+          <div class="tips-group-box negative-group">
+            <div class="group-header">
+              <span>❌</span>
+              <h4>Instead of NO / NOPE / NAH</h4>
+            </div>
+            <ul class="tips-list" id="tips-negative-list">
+              <!-- Dynamically populated from SURVIVAL_CHEAT_SHEET -->
+            </ul>
+          </div>
+
+          <!-- Neutral / Safe Hedging -->
+          <div class="tips-group-box neutral-group">
+            <div class="group-header">
+              <span>🤔</span>
+              <h4>Neutral &amp; Safe Answers</h4>
+            </div>
+            <ul class="tips-list" id="tips-neutral-list">
+              <!-- Dynamically populated from SURVIVAL_CHEAT_SHEET -->
+            </ul>
+          </div>
         </div>
-        <div class="form-row">
-          <input type="text" id="custom-taboo" class="search-input" placeholder="Forbidden words separated by commas (e.g. Computer, Screen, Keyboard, Work, Apple)" required>
-          <button type="submit" class="btn-add-card">Add Card</button>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-modal btn-primary" id="btn-got-it-tips">
+            Got It! Let's Play 🎮
+          </button>
         </div>
-      </form>
+      </div>
     </div>
-  </div>
 
-  <!-- Toast Notice -->
-  <div class="toast-notice" id="toast-notice">Notice message</div>
+    <!-- =========================================================================
+         MODAL 4: CLASSROOM SCOREBOARD / LEADERBOARD
+         ========================================================================= -->
+    <div class="modal-backdrop" id="modal-leaderboard" role="dialog" aria-modal="true">
+      <div class="modal-card modal-leaderboard-card">
+        <div class="modal-card-header">
+          <div class="modal-title-wrap">
+            <span class="modal-icon">🏆</span>
+            <h3>Classroom Scoreboard</h3>
+          </div>
+          <button type="button" class="btn-close-modal" id="btn-close-leaderboard" aria-label="Close">✕</button>
+        </div>
 
-  <!-- Scripts -->
-  <script src="cards.js"></script>
+        <div class="leaderboard-table-container">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Player</th>
+                <th>Duration</th>
+                <th>Survived</th>
+                <th>Score</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-tbody">
+              <!-- Dynamically injected -->
+            </tbody>
+          </table>
+          <div class="empty-state-text" id="leaderboard-empty">
+            No games played yet. Start a game to see scores!
+          </div>
+        </div>
+
+        <div class="modal-footer leaderboard-footer">
+          <button type="button" class="btn-modal btn-ghost btn-danger-text" id="btn-clear-leaderboard">
+            🗑️ Clear Scores
+          </button>
+          <button type="button" class="btn-modal btn-primary" id="btn-close-leaderboard-bottom">
+            Back to Game
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div> <!-- End #app -->
+
+  <!-- Application Scripts -->
+  <script src="questions.js"></script>
   <script src="audio.js"></script>
   <script src="app.js"></script>
 </body>

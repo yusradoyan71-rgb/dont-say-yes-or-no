@@ -1,121 +1,131 @@
 /**
- * Comprehensive Automated Verification Suite for English Taboo Game
+ * DON'T SAY YES OR NO! - Automated Test Suite
+ * Validates question bank integrity, gameplay logic, scoring math, and state transitions.
  */
-const fs = require("fs");
-const path = require("path");
 
-console.log("=== STARTING TABOO GAME AUTOMATED TEST SUITE ===\n");
+const {
+  QUESTION_BANK,
+  FORBIDDEN_WORDS,
+  SURVIVAL_REACTIONS,
+  CAUGHT_REACTIONS,
+  VICTORY_TITLES,
+  SURVIVAL_CHEAT_SHEET
+} = require("./questions.js");
 
 let passed = 0;
 let failed = 0;
 
-function assert(condition, testName) {
+function assert(condition, message) {
   if (condition) {
-    console.log(`  ✓ PASS: ${testName}`);
+    console.log(`  ✅ PASS: ${message}`);
     passed++;
   } else {
-    console.error(`  ✕ FAIL: ${testName}`);
+    console.error(`  ❌ FAIL: ${message}`);
     failed++;
   }
 }
 
-// 1. Check Files Existence
-console.log("1. Checking File Existence:");
-const baseDir = __dirname;
-const requiredFiles = ["index.html", "styles.css", "cards.js", "audio.js", "app.js", "README.md"];
-requiredFiles.forEach(file => {
-  assert(fs.existsSync(path.join(baseDir, file)), `File exists: ${file}`);
-});
+console.log("\n=======================================================");
+console.log("🎮 RUNNING DON'T SAY YES OR NO TEST SUITE");
+console.log("=======================================================\n");
 
-// 2. Validate Card Database
-console.log("\n2. Validating Card Database:");
-const { INITIAL_CARDS, CARD_CATEGORIES } = require("./cards.js");
-assert(Array.isArray(INITIAL_CARDS), "INITIAL_CARDS is an array");
-assert(INITIAL_CARDS.length >= 100, `Has at least 100 cards (Found: ${INITIAL_CARDS.length})`);
-assert(CARD_CATEGORIES.length >= 10, `Has diverse categories (Found: ${CARD_CATEGORIES.length})`);
+// TEST 1: Question Bank Count & Schema
+console.log("🔍 [1/6] Validating Question Bank Integrity...");
+assert(Array.isArray(QUESTION_BANK), "QUESTION_BANK is an array");
+assert(QUESTION_BANK.length >= 100, `Question bank has >= 100 questions (Found: ${QUESTION_BANK.length})`);
+assert(QUESTION_BANK.length >= 180, `Question bank has >= 180 questions (Found: ${QUESTION_BANK.length})`);
 
-let cardFormatValid = true;
-let cardUnique = new Set();
-INITIAL_CARDS.forEach((c, idx) => {
-  if (!c.id || !c.word || !Array.isArray(c.taboo) || c.taboo.length < 3 || c.taboo.length > 5 || !c.category) {
-    cardFormatValid = false;
+const seenIds = new Set();
+const seenTexts = new Set();
+let validSchemaCount = 0;
+
+QUESTION_BANK.forEach((q, idx) => {
+  if (q.id && q.text && q.category && q.difficulty && q.tip) {
+    validSchemaCount++;
   }
-  cardUnique.add(c.word.toUpperCase());
+  seenIds.add(q.id);
+  seenTexts.add(q.text.toLowerCase().trim());
 });
-assert(cardFormatValid, "All cards have valid main word, category, and 3-5 forbidden words");
-assert(cardUnique.size === INITIAL_CARDS.length, `All ${INITIAL_CARDS.length} cards have unique main words`);
 
-// 3. Validate HTML Elements & IDs
-console.log("\n3. Validating HTML Element IDs referenced in app.js:");
-const htmlContent = fs.readFileSync(path.join(baseDir, "index.html"), "utf8");
-const appJsContent = fs.readFileSync(path.join(baseDir, "app.js"), "utf8");
+assert(validSchemaCount === QUESTION_BANK.length, `All ${QUESTION_BANK.length} questions follow the correct schema`);
+assert(seenIds.size === QUESTION_BANK.length, "All question IDs are strictly unique");
+assert(seenTexts.size === QUESTION_BANK.length, "All question texts are unique (no duplicates)");
 
-// Extract all getElementById IDs from app.js
-const idMatches = [...appJsContent.matchAll(/getElementById\(["']([^"']+)["']\)/g)].map(m => m[1]);
-const uniqueIds = Array.from(new Set(idMatches));
-let allIdsPresent = true;
-uniqueIds.forEach(id => {
-  const exists = htmlContent.includes(`id="${id}"`);
-  if (!exists) {
-    console.error(`    Missing ID in HTML: ${id}`);
-    allIdsPresent = false;
+// TEST 2: Forbidden Words
+console.log("\n🚫 [2/6] Validating Forbidden Words Definition...");
+const requiredForbidden = ["YES", "NO", "YEAH", "NOPE", "YEP", "NAH"];
+const existingForbidden = FORBIDDEN_WORDS.map(w => w.word);
+
+requiredForbidden.forEach(word => {
+  assert(existingForbidden.includes(word), `Forbidden word '${word}' is defined`);
+});
+
+// TEST 3: Reactions & Educational Resources
+console.log("\n💡 [3/6] Validating Reactions & Educational Cheat-Sheet...");
+assert(Array.isArray(SURVIVAL_REACTIONS) && SURVIVAL_REACTIONS.length >= 7, "Survival encouragement reactions are populated");
+assert(Array.isArray(CAUGHT_REACTIONS) && CAUGHT_REACTIONS.length >= 4, "Caught reaction quotes are populated");
+assert(Array.isArray(VICTORY_TITLES) && VICTORY_TITLES.length >= 4, "Victory ranks are populated");
+assert(
+  SURVIVAL_CHEAT_SHEET.positive.length > 0 &&
+  SURVIVAL_CHEAT_SHEET.negative.length > 0 &&
+  SURVIVAL_CHEAT_SHEET.neutral.length > 0,
+  "A2-B1 survival cheat sheet categories (positive, negative, neutral) are fully populated"
+);
+
+// TEST 4: Deck Non-Repetition Logic Simulation
+console.log("\n🃏 [4/6] Testing Question Non-Repetition Logic...");
+function simulateRound(deck, questionsToAsk) {
+  const usedIds = new Set();
+  const askedQuestions = [];
+
+  for (let i = 0; i < questionsToAsk; i++) {
+    let available = deck.filter(q => !usedIds.has(q.id));
+    if (available.length === 0) {
+      usedIds.clear();
+      available = [...deck];
+    }
+    const picked = available[Math.floor(Math.random() * available.length)];
+    usedIds.add(picked.id);
+    askedQuestions.push(picked);
   }
-});
-assert(allIdsPresent, `All ${uniqueIds.length} element IDs referenced in app.js exist in index.html`);
 
-// 4. Validate CSS Classes & Themes
-console.log("\n4. Validating CSS Styles & Themes:");
-const cssContent = fs.readFileSync(path.join(baseDir, "styles.css"), "utf8");
-assert(cssContent.includes('[data-theme="light"]'), "CSS includes Daylight/Projector Light theme");
-assert(cssContent.includes("--btn-correct-bg"), "CSS defines Correct button styling");
-assert(cssContent.includes("--btn-taboo-bg"), "CSS defines Taboo button styling");
-assert(cssContent.includes("--btn-pass-bg"), "CSS defines Pass button styling");
-assert(cssContent.includes(".taboo-card"), "CSS defines .taboo-card container");
-assert(cssContent.includes(".card-animate-correct"), "CSS defines card animations");
-
-// 5. Test Game Logic / State Engine Simulation
-console.log("\n5. Simulating Game Logic:");
-const mockState = {
-  teamA: { name: "Lions", score: 0, stats: { correct: 0, taboo: 0, pass: 0 } },
-  teamB: { name: "Eagles", score: 0, stats: { correct: 0, taboo: 0, pass: 0 } },
-  currentTeam: "A",
-  currentRound: 1,
-  totalRounds: 3,
-  turnDuration: 60,
-  timeLeft: 60,
-  turnStats: { correct: 0, taboo: 0, pass: 0 }
-};
-
-// Simulate Correct (+1)
-mockState.teamA.score += 1;
-mockState.teamA.stats.correct += 1;
-mockState.turnStats.correct += 1;
-assert(mockState.teamA.score === 1 && mockState.turnStats.correct === 1, "Correct action increments score and stats");
-
-// Simulate Taboo (-1)
-mockState.teamA.score -= 1;
-mockState.teamA.stats.taboo += 1;
-mockState.turnStats.taboo += 1;
-assert(mockState.teamA.score === 0 && mockState.turnStats.taboo === 1, "Taboo action deducts score and updates stats");
-
-// Simulate Pass (0)
-mockState.teamA.stats.pass += 1;
-mockState.turnStats.pass += 1;
-assert(mockState.teamA.score === 0 && mockState.turnStats.pass === 1, "Pass action keeps score unchanged and updates stats");
-
-// 6. Test Fisher-Yates Card Shuffle
-console.log("\n6. Testing Card Shuffle Distribution:");
-const sampleDeck = [...INITIAL_CARDS];
-const originalOrder = sampleDeck.map(c => c.word).join(",");
-for (let i = sampleDeck.length - 1; i > 0; i--) {
-  const j = Math.floor(Math.random() * (i + 1));
-  [sampleDeck[i], sampleDeck[j]] = [sampleDeck[j], sampleDeck[i]];
+  return askedQuestions;
 }
-const newOrder = sampleDeck.map(c => c.word).join(",");
-assert(originalOrder !== newOrder, "Cards successfully shuffled without data loss");
-assert(sampleDeck.length === INITIAL_CARDS.length, "Deck length preserved after shuffle");
 
-console.log(`\n=== TEST SUITE FINISHED: ${passed} PASSED, ${failed} FAILED ===`);
+const simQuestions = simulateRound(QUESTION_BANK, 50);
+const simUniqueIds = new Set(simQuestions.map(q => q.id));
+assert(simUniqueIds.size === 50, "50 consecutively asked questions in a single round contain 0 duplicates");
+
+// TEST 5: Category Filtering
+console.log("\n🍕 [5/6] Testing Category Filter Mechanism...");
+const foodQuestions = QUESTION_BANK.filter(q => q.category === "🍕 Food & Drinks");
+assert(foodQuestions.length >= 20, `Food & Drinks category has >= 20 questions (Found: ${foodQuestions.length})`);
+
+const trickyQuestions = QUESTION_BANK.filter(q => q.category === "🧠 Tricky Baits");
+assert(trickyQuestions.length >= 20, `Tricky Baits category has >= 20 questions (Found: ${trickyQuestions.length})`);
+
+// TEST 6: Scoring & Rank Calculation
+console.log("\n🏆 [6/6] Testing Scoring & Victory Rank Allocation...");
+function getVictoryRank(score) {
+  for (const r of VICTORY_TITLES) {
+    if (score >= r.minScore) {
+      return r.title;
+    }
+  }
+  return VICTORY_TITLES[VICTORY_TITLES.length - 1].title;
+}
+
+assert(getVictoryRank(15).includes("Grandmaster"), "Score of 15 qualifies for Grandmaster");
+assert(getVictoryRank(9).includes("Champion"), "Score of 9 qualifies for Champion");
+assert(getVictoryRank(5).includes("Ninja"), "Score of 5 qualifies for Ninja");
+assert(getVictoryRank(2).includes("Hero"), "Score of 2 qualifies for Hero");
+
+console.log("\n=======================================================");
+console.log(`📊 TEST RESULTS: ${passed} PASSED, ${failed} FAILED`);
+console.log("=======================================================\n");
+
 if (failed > 0) {
   process.exit(1);
+} else {
+  console.log("✨ ALL SYSTEM TESTS PASSED PERFECTLY!\n");
 }

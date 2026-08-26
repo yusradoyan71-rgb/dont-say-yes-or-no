@@ -1,0 +1,22 @@
+{
+  "name": "dont-say-yes-or-no",
+  "version": "1.0.0",
+  "description": "Interactive classroom English web game for 7th & 8th graders (A2-B1)",
+  "private": true,
+  "scripts": {
+    "test": "node test-runner.js && node verify-dom.js && node e2e-simulation.js",
+    "build": "node test-runner.js && node verify-dom.js",
+    "start": "npx serve ."
+  },
+  "keywords": [
+    "english-game",
+    "classroom-game",
+    "esl",
+    "a2-b1",
+    "middle-school",
+    "taboo",
+    "dont-say-yes-or-no"
+  ],
+  "author": "English Classroom Games",
+  "license": "MIT"
+}
