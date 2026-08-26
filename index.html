@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>English Taboo - Classroom Game (A1–A2)</title>
+  <meta name="description" content="An interactive English Taboo game for 7th & 8th grade classroom use. Features 200+ A1-A2 vocabulary cards, countdown timer, dual team scoring, and projector mode.">
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Ambient background glow elements -->
+  <div class="bg-glow-orb orb-left" id="glow-team-a"></div>
+  <div class="bg-glow-orb orb-right" id="glow-team-b"></div>
+
+  <!-- Confetti Canvas for Victory Celebrations -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- App Wrapper -->
+  <div id="app">
+    <!-- Top Header Bar -->
+    <header class="app-header">
+      <div class="brand-badge" id="btn-brand-home" title="Go to setup">
+        <span class="brand-icon">⚡</span>
+        <span class="brand-title">ENGLISH TABOO</span>
+        <span class="brand-sub">Classroom Edition</span>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-deck-browser" title="View Card Deck / Add Cards" aria-label="Deck Browser">
+          📚
+        </button>
+        <button class="icon-btn" id="btn-sound-toggle" title="Toggle Sound (Mute/Unmute)" aria-label="Toggle Sound">
+          🔊
+        </button>
+        <button class="icon-btn" id="btn-theme-toggle" title="Toggle Daylight/Projector Theme" aria-label="Toggle Theme">
+          ☀️
+        </button>
+        <button class="icon-btn" id="btn-fullscreen-toggle" title="Toggle Fullscreen Projector Mode" aria-label="Toggle Fullscreen">
+          ⛶
+        </button>
+      </div>
+    </header>
+
+    <!-- =========================================================================
+         SCREEN 1: SETUP & START SCREEN
+         ========================================================================= -->
+    <main class="screen active" id="screen-setup">
+      <div class="setup-container">
+        <div class="hero-banner">
+          <div class="hero-tag">🎓 7th &amp; 8th Grade A1–A2 Vocabulary</div>
+          <h1 class="hero-title">English Taboo</h1>
+          <p class="hero-description">
+            Describe the main English word to your team without saying any of the forbidden words!
+          </p>
+        </div>
+
+        <div class="setup-card">
+          <!-- Team Setup -->
+          <div class="teams-config-grid">
+            <div class="team-input-box team-a-box">
+              <div class="team-box-header">
+                <span>🔵 Team A</span>
+                <span class="team-color-indicator">Color: Cyan</span>
+              </div>
+              <input type="text" id="input-team-a" class="team-input" value="Team A" maxlength="20" placeholder="Team A Name">
+            </div>
+
+            <div class="team-input-box team-b-box">
+              <div class="team-box-header">
+                <span>🔴 Team B</span>
+                <span class="team-color-indicator">Color: Pink</span>
+              </div>
+              <input type="text" id="input-team-b" class="team-input" value="Team B" maxlength="20" placeholder="Team B Name">
+            </div>
+          </div>
+
+          <!-- Options Grid -->
+          <div class="options-grid">
+            <!-- Rounds Option -->
+            <div class="option-group">
+              <label class="option-label" for="select-rounds">
+                <span>🎯</span> Number of Rounds
+              </label>
+              <div class="segmented-control" id="rounds-selector">
+                <button type="button" class="segment-btn" data-value="3">3</button>
+                <button type="button" class="segment-btn active" data-value="5">5</button>
+                <button type="button" class="segment-btn" data-value="8">8</button>
+                <button type="button" class="segment-btn" data-value="10">10</button>
+              </div>
+            </div>
+
+            <!-- Timer Option -->
+            <div class="option-group">
+              <label class="option-label" for="select-timer">
+                <span>⏱️</span> Turn Timer
+              </label>
+              <div class="segmented-control" id="timer-selector">
+                <button type="button" class="segment-btn" data-value="30">30s</button>
+                <button type="button" class="segment-btn" data-value="45">45s</button>
+                <button type="button" class="segment-btn active" data-value="60">60s</button>
+                <button type="button" class="segment-btn" data-value="90">90s</button>
+              </div>
+            </div>
+
+            <!-- Starting Team Option -->
+            <div class="option-group">
+              <label class="option-label" for="select-starter">
+                <span>🎲</span> Starting Team
+              </label>
+              <select id="select-starter" class="select-dropdown">
+                <option value="A">Team A First</option>
+                <option value="B">Team B First</option>
+                <option value="random">🎲 Random (Coin Flip)</option>
+              </select>
+            </div>
+
+            <!-- Category Topic Filter -->
+            <div class="option-group">
+              <label class="option-label" for="select-category">
+                <span>📖</span> Topic Category
+              </label>
+              <select id="select-category" class="select-dropdown">
+                <option value="ALL">🌟 All Categories (200+ Cards)</option>
+                <!-- Populated dynamically from cards.js -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Start CTA Button -->
+          <div class="cta-btn-container">
+            <button class="btn-start-game" id="btn-start-game">
+              <span>▶</span> START GAME
+            </button>
+            <div class="quick-tools-row">
+              <button type="button" class="text-link-btn" id="btn-browse-cards-link">Browse Card Deck (<span id="total-card-count">0</span> cards)</button>
+              <span>•</span>
+              <button type="button" class="text-link-btn" id="btn-reset-cards-link">Shuffle Deck</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- =========================================================================
+         SCREEN 2: ACTIVE GAMEPLAY ARENA
+         ========================================================================= -->
+    <main class="screen game-screen" id="screen-game">
+      <!-- Match Status Header Bar -->
+      <div class="match-bar">
+        <!-- Team A Score Badge -->
+        <div class="team-badge-score team-a" id="match-team-a">
+          <span class="team-avatar-icon">🔵</span>
+          <div class="team-meta">
+            <span class="team-live-name" id="live-name-team-a">Team A</span>
+            <span class="turn-indicator-pill">Speaking Now</span>
+          </div>
+          <span class="team-live-score" id="live-score-team-a">0</span>
+        </div>
+
+        <!-- Center Match Info -->
+        <div class="round-center-info">
+          <span class="round-badge" id="live-round-badge">Round 1 / 5</span>
+          <span class="cards-played-count" id="live-cards-count">Card 1</span>
+        </div>
+
+        <!-- Team B Score Badge -->
+        <div class="team-badge-score team-b" id="match-team-b">
+          <div class="team-meta" style="align-items: flex-end;">
+            <span class="team-live-name" id="live-name-team-b">Team B</span>
+            <span class="turn-indicator-pill">Speaking Now</span>
+          </div>
+          <span class="team-avatar-icon">🔴</span>
+          <span class="team-live-score" id="live-score-team-b">0</span>
+        </div>
+      </div>
+
+      <!-- Main Game Arena -->
+      <div class="game-arena">
+        <!-- Left Side: Current Turn Feed -->
+        <aside class="side-panel">
+          <h3 class="side-panel-title">This Turn</h3>
+          <ul class="turn-history-list" id="turn-history-list">
+            <!-- Populated during turn -->
+          </ul>
+        </aside>
+
+        <!-- Center Stage: The Taboo Card -->
+        <div class="card-stage">
+          <!-- Circular Countdown Timer -->
+          <div class="timer-container" id="timer-badge">
+            <svg class="timer-svg" viewBox="0 0 90 90">
+              <circle class="timer-circle-bg" cx="45" cy="45" r="40" />
+              <circle class="timer-circle-progress" id="timer-progress-ring" cx="45" cy="45" r="40" />
+            </svg>
+            <span class="timer-number" id="timer-display">60</span>
+          </div>
+
+          <!-- Taboo Card Surface -->
+          <div class="taboo-card" id="active-taboo-card">
+            <!-- Card Header Tags -->
+            <div class="card-header-meta">
+              <span class="category-pill" id="card-category">School</span>
+              <span class="level-pill" id="card-level">A1</span>
+            </div>
+
+            <!-- Main Guess Word -->
+            <div class="main-word-box">
+              <h2 class="main-word" id="card-main-word">TEACHER</h2>
+              <button class="btn-speak-word" id="btn-speak-word" title="Listen to pronunciation (Text-to-Speech)" aria-label="Listen to word">
+                🔊
+              </button>
+            </div>
+
+            <!-- Forbidden Divider -->
+            <div class="forbidden-divider">
+              <div class="divider-line"></div>
+              <div class="forbidden-label">
+                <span>🚫</span> FORBIDDEN WORDS
+              </div>
+              <div class="divider-line"></div>
+            </div>
+
+            <!-- 5 Forbidden Words -->
+            <div class="forbidden-list" id="card-forbidden-list">
+              <div class="forbidden-item"><span class="forbidden-cross">✕</span> School</div>
+              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Student</div>
+              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Lesson</div>
+              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Classroom</div>
+              <div class="forbidden-item"><span class="forbidden-cross">✕</span> Teach</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Turn Summary & Quick Tips -->
+        <aside class="side-panel">
+          <h3 class="side-panel-title">Hotkeys</h3>
+          <div style="font-size: 0.85rem; color: var(--text-secondary); display: flex; flex-direction: column; gap: 8px;">
+            <div><span class="kbd-badge">Space</span> or <span class="kbd-badge">C</span> : Correct</div>
+            <div><span class="kbd-badge">X</span> or <span class="kbd-badge">T</span> : Taboo</div>
+            <div><span class="kbd-badge">P</span> or <span class="kbd-badge">→</span> : Pass</div>
+            <div><span class="kbd-badge">Esc</span> : Pause</div>
+            <div><span class="kbd-badge">S</span> : Audio Pronounce</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Action Control Buttons Bar -->
+      <div class="controls-bar">
+        <button class="btn-game-action btn-correct" id="btn-correct" title="Correct (+1 Point) [Space or C]">
+          <span class="btn-action-icon">✓</span>
+          <span>CORRECT (+1)</span>
+          <span class="btn-shortcut-hint">Hotkey: Space / C</span>
+        </button>
+
+        <button class="btn-game-action btn-taboo" id="btn-taboo" title="Taboo Word Said (-1 Point) [X or T]">
+          <span class="btn-action-icon">✕</span>
+          <span>TABOO (-1)</span>
+          <span class="btn-shortcut-hint">Hotkey: X / T</span>
+        </button>
+
+        <button class="btn-game-action btn-pass" id="btn-pass" title="Pass Card (0 Points) [P or Right Arrow]">
+          <span class="btn-action-icon">⏭</span>
+          <span>PASS (0)</span>
+          <span class="btn-shortcut-hint">Hotkey: P / →</span>
+        </button>
+
+        <button class="btn-game-action btn-pause" id="btn-pause" title="Pause Game [Esc]">
+          <span class="btn-action-icon">⏸</span>
+          <span>PAUSE</span>
+          <span class="btn-shortcut-hint">Hotkey: Esc</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- =========================================================================
+         SCREEN 3: GAME OVER / VICTORY SCREEN
+         ========================================================================= -->
+    <main class="screen" id="screen-gameover">
+      <div class="gameover-container">
+        <div class="victory-header">
+          <div class="trophy-badge" id="victory-trophy">🏆</div>
+          <h1 class="winner-announcement" id="winner-headline">Team A Wins!</h1>
+          <p class="winner-subtitle" id="winner-subtitle">Great teamwork and English vocabulary mastery!</p>
+        </div>
+
+        <div class="final-scoreboard-card">
+          <!-- Final Team A Column -->
+          <div class="final-team-column team-a" id="final-team-a-col">
+            <span class="winner-crown-tag" id="crown-team-a" style="display: none;">👑 WINNER</span>
+            <h2 class="final-team-name" id="final-name-team-a">Team A</h2>
+            <div class="final-team-score" id="final-score-team-a">14</div>
+            <div class="final-stats-breakdown">
+              <span>✓ <strong id="stats-correct-a">16</strong> Correct</span>
+              <span>✕ <strong id="stats-taboo-a">2</strong> Taboos</span>
+              <span>⏭ <strong id="stats-pass-a">3</strong> Passes</span>
+            </div>
+          </div>
+
+          <!-- Final Team B Column -->
+          <div class="final-team-column team-b" id="final-team-b-col">
+            <span class="winner-crown-tag" id="crown-team-b" style="display: none;">👑 WINNER</span>
+            <h2 class="final-team-name" id="final-name-team-b">Team B</h2>
+            <div class="final-team-score" id="final-score-team-b">11</div>
+            <div class="final-stats-breakdown">
+              <span>✓ <strong id="stats-correct-b">13</strong> Correct</span>
+              <span>✕ <strong id="stats-taboo-b">2</strong> Taboos</span>
+              <span>⏭ <strong id="stats-pass-b">1</strong> Passes</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="gameover-actions">
+          <button class="btn-play-again" id="btn-play-again">
+            🔄 PLAY AGAIN
+          </button>
+          <button class="btn-new-game" id="btn-new-game">
+            ⚙️ SETUP NEW GAME
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Keyboard Legend for Classroom Teachers -->
+    <footer class="hotkeys-helper">
+      <span>⌨️ <strong>Clicker / Keyboard Controls:</strong></span>
+      <span><span class="kbd-badge">Space / C</span> Correct</span>
+      <span><span class="kbd-badge">X / T</span> Taboo</span>
+      <span><span class="kbd-badge">P / →</span> Pass</span>
+      <span><span class="kbd-badge">Esc</span> Pause</span>
+      <span><span class="kbd-badge">F11</span> Fullscreen</span>
+    </footer>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 1: TURN INTERMISSION / SWITCH TEAMS
+       ========================================================================= -->
+  <div class="modal-overlay" id="modal-turn-end">
+    <div class="modal-box">
+      <div class="modal-icon-badge">⌛</div>
+      <h2 class="modal-title" id="intermission-title">Time's Up!</h2>
+      <p class="modal-subtitle" id="intermission-subtitle">Turn Complete</p>
+
+      <div class="turn-recap-grid">
+        <div class="recap-stat-card correct">
+          <span class="stat-number" id="recap-correct-num">+0</span>
+          <span class="stat-title">Correct</span>
+        </div>
+        <div class="recap-stat-card taboo">
+          <span class="stat-number" id="recap-taboo-num">-0</span>
+          <span class="stat-title">Taboos</span>
+        </div>
+        <div class="recap-stat-card pass">
+          <span class="stat-number" id="recap-pass-num">0</span>
+          <span class="stat-title">Passes</span>
+        </div>
+      </div>
+
+      <div class="next-team-callout team-b" id="next-team-callout">
+        <span>👉 Next Up:</span>
+        <span class="next-team-name" id="intermission-next-team">Team B</span>
+        <span style="font-size: 0.85rem; opacity: 0.9;">Hand the board to the next speaker</span>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-modal-primary" id="btn-next-turn-ready">
+          READY! START TURN ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: PAUSE MENU
+       ========================================================================= -->
+  <div class="modal-overlay" id="modal-pause">
+    <div class="modal-box">
+      <div class="modal-icon-badge">⏸️</div>
+      <h2 class="modal-title">Game Paused</h2>
+      <p class="modal-subtitle">Take a breather, teacher!</p>
+
+      <div class="modal-actions" style="flex-direction: column; gap: 10px;">
+        <button class="btn-modal-primary" id="btn-resume-game">
+          ▶ RESUME TURN
+        </button>
+        <button class="btn-modal-secondary" id="btn-end-turn-early">
+          ⏭ End This Turn Early
+        </button>
+        <button class="btn-modal-secondary" id="btn-exit-to-setup" style="color: #ef4444;">
+          ✕ Exit to Setup Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 3: TEACHER CARD DECK BROWSER & CUSTOM CARD CREATOR
+       ========================================================================= -->
+  <div class="modal-overlay" id="modal-deck">
+    <div class="modal-box card-browser-dialog">
+      <div class="dialog-header">
+        <div>
+          <h2 class="dialog-title">📚 English Taboo Deck Inspector</h2>
+          <p style="font-size: 0.85rem; color: var(--text-secondary);">
+            Browse, search or add custom vocabulary for your classroom lesson
+          </p>
+        </div>
+        <button class="icon-btn" id="btn-close-deck" title="Close" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Filters -->
+      <div class="browser-filters">
+        <input type="text" id="deck-search-input" class="search-input" placeholder="Search English word or topic...">
+        <select id="deck-category-filter" class="select-dropdown" style="max-width: 220px;">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
+
+      <!-- Scrollable Card Grid -->
+      <div class="cards-grid-scroll" id="deck-cards-container">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Custom Card Form -->
+      <form class="custom-card-form" id="custom-card-form">
+        <strong style="font-size: 0.9rem; color: var(--accent-gold);">+ Add New Vocabulary Card for This Class</strong>
+        <div class="form-row">
+          <input type="text" id="custom-word" class="search-input" placeholder="Main Word (e.g. LAPTOP)" required>
+          <input type="text" id="custom-category" class="search-input" placeholder="Category (e.g. Technology)" required>
+        </div>
+        <div class="form-row">
+          <input type="text" id="custom-taboo" class="search-input" placeholder="Forbidden words separated by commas (e.g. Computer, Screen, Keyboard, Work, Apple)" required>
+          <button type="submit" class="btn-add-card">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notice -->
+  <div class="toast-notice" id="toast-notice">Notice message</div>
+
+  <!-- Scripts -->
+  <script src="cards.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
