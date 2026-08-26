@@ -1,931 +1,1136 @@
 /**
- * DON'T SAY YES OR NO! - Main Game Application Logic
- * Optimized for middle school English classrooms (7th & 8th Grade, A2-B1)
+ * KEEP OR PASS 🎲 - Main Game Engine
+ * Fully functional TV game-show style classroom English game for 7th & 8th graders.
  */
 
-class DontSayGame {
+// =============================================================================
+// 1. DEFAULT CONFIGURATION & PRESETS
+// =============================================================================
+const TEAM_PRESETS = [
+  { name: "Tigers", avatar: "🐯", color: "var(--team-1)" },
+  { name: "Lions", avatar: "🦁", color: "var(--team-2)" },
+  { name: "Eagles", avatar: "🦅", color: "var(--team-3)" },
+  { name: "Sharks", avatar: "🦈", color: "var(--team-4)" },
+  { name: "Dragons", avatar: "🐉", color: "var(--team-5)" },
+  { name: "Wolves", avatar: "🐺", color: "var(--team-6)" }
+];
+
+const STANDARD_CARD_VALUES = [
+  // Moderate values
+  { value: 50, label: "+50", type: "positive", icon: "✨" },
+  { value: 100, label: "+100", type: "positive", icon: "⭐" },
+  { value: 150, label: "+150", type: "positive", icon: "🌟" },
+  { value: 200, label: "+200", type: "positive", icon: "🎉" },
+  { value: 250, label: "+250", type: "positive", icon: "🔥" },
+  { value: 300, label: "+300", type: "positive", icon: "🚀" },
+  { value: 400, label: "+400", type: "positive", icon: "💎" },
+  { value: 500, label: "+500", type: "positive", icon: "🏆" },
+  { value: 750, label: "+750", type: "positive", icon: "👑" },
+  { value: 1000, label: "+1000", type: "jackpot", icon: "💎 JACKPOT" },
+
+  // Negative values
+  { value: -50, label: "-50", type: "negative", icon: "⚡" },
+  { value: -100, label: "-100", type: "negative", icon: "💔" },
+  { value: -150, label: "-150", type: "negative", icon: "🌧️" },
+  { value: -200, label: "-200", type: "negative", icon: "⚠️" },
+  { value: -250, label: "-250", type: "negative", icon: "💥" },
+  { value: -300, label: "-300", type: "negative", icon: "💀" },
+  { value: -400, label: "-400", type: "negative", icon: "🌪️" },
+  { value: -500, label: "-500", type: "negative", icon: "😱" },
+  { value: -750, label: "-750", type: "negative", icon: "☠️" },
+  { value: -1000, label: "-1000", type: "disaster", icon: "💣 DISASTER" }
+];
+
+const SPECIAL_CARDS = [
+  { value: 1000, label: "+1000", type: "jackpot", icon: "💎 JACKPOT", title: "JACKPOT!" },
+  { value: -1000, label: "-1000", type: "disaster", icon: "💣 DISASTER", title: "TOTAL DISASTER!" },
+  { value: 600, label: "+600", type: "positive", icon: "🎁 BONUS", title: "LUCKY BONUS!" },
+  { value: 800, label: "+800", type: "positive", icon: "⚡ MEGA POWER", title: "MEGA SURGE!" },
+  { value: -800, label: "-800", type: "negative", icon: "🌩️ THUNDERSTRIKE", title: "THUNDERSTRIKE!" }
+];
+
+// =============================================================================
+// 2. GAME STATE
+// =============================================================================
+class KeepOrPassGame {
   constructor() {
-    // Game State
-    this.state = "setup"; // 'setup' | 'playing' | 'caught' | 'survived'
-    this.playerName = "Player 1";
-    this.playerNumber = 1;
-    this.duration = 30; // seconds
-    this.timeRemaining = 30;
-    this.timerInterval = null;
-    this.timerStartTime = 0;
-    this.selectedCategory = "ALL";
+    this.selectedTeamCount = 4;
+    this.selectedRounds = 5;
+    this.timerDuration = 45; // in seconds, 0 = off
+    this.deckMode = "standard";
 
-    // Scoring & Questions
-    this.score = 0;
-    this.questionsSurvived = 0;
-    this.questionCount = 0;
+    this.teams = [];
+    this.currentRound = 1;
+    this.currentTeamIndex = 0;
+    this.questionDeck = [];
+    this.cardDeck = [];
+
     this.currentQuestion = null;
-    this.usedQuestionIds = new Set();
-    this.deck = [];
+    this.currentMysteryCard = null;
+    this.turnState = "idle"; // "question", "correct_feedback", "incorrect_feedback", "mystery_choice", "reveal", "gameover"
+    this.hasMadeDecision = false;
 
-    // Voice recognition (Optional)
-    this.speechRecEnabled = false;
-    this.speechRecognizer = null;
-    this.isListening = false;
+    // Timer handles
+    this.timerInterval = null;
+    this.timerRemaining = 0;
 
-    // Leaderboard
-    this.leaderboard = this.loadLeaderboard();
+    // Confetti System
+    this.confettiInstance = new ConfettiManager("confetti-canvas");
 
-    // DOM Elements Cache
-    this.initDOMElements();
-
-    // Setup Event Listeners
+    this.initDOM();
     this.bindEvents();
-
-    // Initialize UI
-    this.populateSurvivalTips();
-    this.updateLeaderboardUI();
-    this.updateDeckCountBadge();
-    this.initConfetti();
   }
 
-  // =========================================================================
-  // DOM INITIALIZATION
-  // =========================================================================
-  initDOMElements() {
+  // Cache DOM references
+  initDOM() {
     // Screens
-    this.screenMain = document.getElementById("screen-main");
+    this.screenStart = document.getElementById("screen-start");
+    this.screenSetup = document.getElementById("screen-setup");
     this.screenGame = document.getElementById("screen-game");
+    this.screenGameOver = document.getElementById("screen-gameover");
 
-    // Header actions
-    this.btnBrandHome = document.getElementById("btn-brand-home");
+    // Header elements
+    this.headerGameInfo = document.getElementById("header-game-info");
+    this.headerRoundText = document.getElementById("header-round-text");
+    this.headerTurnIcon = document.getElementById("header-turn-icon");
+    this.headerTurnText = document.getElementById("header-turn-text");
     this.btnSoundToggle = document.getElementById("btn-sound-toggle");
-    this.btnThemeToggle = document.getElementById("btn-theme-toggle");
+    this.btnProjectorToggle = document.getElementById("btn-projector-toggle");
     this.btnFullscreenToggle = document.getElementById("btn-fullscreen-toggle");
-    this.btnOpenTips = document.getElementById("btn-open-tips");
-    this.btnOpenLeaderboard = document.getElementById("btn-open-leaderboard");
-
-    // Setup Screen Elements
-    this.inputPlayerName = document.getElementById("input-player-name");
-    this.btnNextPlayerName = document.getElementById("btn-next-player-name");
-    this.durationButtons = document.querySelectorAll(".duration-btn");
-    this.selectCategory = document.getElementById("select-category");
-    this.deckCountBadge = document.getElementById("deck-count-badge");
-    this.toggleSpeechRec = document.getElementById("toggle-speech-rec");
-    this.btnStartGame = document.getElementById("btn-start-game");
-
-    // Game Screen Elements
-    this.gamePlayerName = document.getElementById("game-player-name");
-    this.timerBox = document.getElementById("timer-box");
-    this.gameTimerDisplay = document.getElementById("game-timer-display");
-    this.timerProgressRing = document.getElementById("timer-progress-ring");
-    this.gameScoreDisplay = document.getElementById("game-score-display");
-    this.gameSurvivedDisplay = document.getElementById("game-survived-display");
-    this.speechBanner = document.getElementById("speech-banner");
-    this.speechStatusText = document.getElementById("speech-status-text");
-
-    // Question Card Elements
-    this.questionCard = document.getElementById("question-card");
-    this.cardCategory = document.getElementById("card-category");
-    this.cardQuestionNum = document.getElementById("card-question-num");
-    this.cardQuestionText = document.getElementById("card-question-text");
-    this.reactionBubble = document.getElementById("reaction-bubble");
-    this.reactionText = document.getElementById("reaction-text");
-    this.cardHintText = document.getElementById("card-hint-text");
-
-    // Forbidden Words Pills
-    this.forbiddenPills = {
-      YES: document.getElementById("fb-yes"),
-      NO: document.getElementById("fb-no"),
-      YEAH: document.getElementById("fb-yeah"),
-      NOPE: document.getElementById("fb-nope"),
-      YEP: document.getElementById("fb-yep"),
-      NAH: document.getElementById("fb-nah")
-    };
-
-    // Game Control Buttons
-    this.btnNextQuestion = document.getElementById("btn-next-question");
-    this.btnCatchYes = document.getElementById("btn-catch-yes");
-    this.btnCatchNo = document.getElementById("btn-catch-no");
-    this.btnGameNewPlayer = document.getElementById("btn-game-new-player");
-    this.btnGameTips = document.getElementById("btn-game-tips");
-    this.btnGameHome = document.getElementById("btn-game-home");
+    this.btnBrandHome = document.getElementById("btn-brand-home");
 
     // Modals
-    this.modalCaught = document.getElementById("modal-caught");
-    this.caughtWordText = document.getElementById("caught-word-text");
-    this.caughtFunnyReaction = document.getElementById("caught-funny-reaction");
-    this.caughtScore = document.getElementById("caught-score");
-    this.caughtSurvivedCount = document.getElementById("caught-survived-count");
-    this.caughtTimeLasted = document.getElementById("caught-time-lasted");
-    this.btnCaughtAgain = document.getElementById("btn-caught-again");
-    this.btnCaughtNextPlayer = document.getElementById("btn-caught-next-player");
-    this.btnCaughtHome = document.getElementById("btn-caught-home");
+    this.modalRules = document.getElementById("modal-how-to-play");
+    this.btnOpenRules = document.getElementById("btn-open-rules");
+    this.btnCloseRules = document.getElementById("btn-close-rules");
+    this.btnHowToPlay = document.getElementById("btn-how-to-play");
 
-    this.modalVictory = document.getElementById("modal-victory");
-    this.victoryRankTitle = document.getElementById("victory-rank-title");
-    this.victoryScore = document.getElementById("victory-score");
-    this.victorySurvivedCount = document.getElementById("victory-survived-count");
-    this.victoryDuration = document.getElementById("victory-duration");
-    this.btnVictoryAgain = document.getElementById("btn-victory-again");
-    this.btnVictoryNextPlayer = document.getElementById("btn-victory-next-player");
-    this.btnVictoryHome = document.getElementById("btn-victory-home");
+    // Setup screen elements
+    this.teamCountSelector = document.getElementById("team-count-selector");
+    this.teamsInputContainer = document.getElementById("teams-input-container");
+    this.roundCountSelector = document.getElementById("round-count-selector");
+    this.settingTimer = document.getElementById("setting-timer");
+    this.settingDeckType = document.getElementById("setting-deck-type");
+    this.btnStartGame = document.getElementById("btn-start-game");
+    this.btnSetupBack = document.getElementById("btn-setup-back");
+    this.btnLaunchGame = document.getElementById("btn-launch-game");
 
-    this.modalTips = document.getElementById("modal-tips");
-    this.btnCloseTips = document.getElementById("btn-close-tips");
-    this.btnGotItTips = document.getElementById("btn-got-it-tips");
-    this.tipsPositiveList = document.getElementById("tips-positive-list");
-    this.tipsNegativeList = document.getElementById("tips-negative-list");
-    this.tipsNeutralList = document.getElementById("tips-neutral-list");
+    // Game screen elements
+    this.liveScoreboardList = document.getElementById("scoreboard-teams-list");
+    this.activeTeamAvatar = document.getElementById("active-team-avatar");
+    this.activeTeamTitle = document.getElementById("active-team-title");
+    this.activeTurnSubtitle = document.getElementById("active-turn-subtitle");
+    this.turnTimerDisplay = document.getElementById("turn-timer-display");
+    this.turnTimerSeconds = document.getElementById("turn-timer-seconds");
 
-    this.modalLeaderboard = document.getElementById("modal-leaderboard");
-    this.btnCloseLeaderboard = document.getElementById("btn-close-leaderboard");
-    this.btnCloseLeaderboardBottom = document.getElementById("btn-close-leaderboard-bottom");
-    this.leaderboardTbody = document.getElementById("leaderboard-tbody");
-    this.leaderboardEmpty = document.getElementById("leaderboard-empty");
-    this.btnClearLeaderboard = document.getElementById("btn-clear-leaderboard");
+    // Stages
+    this.stageQuestion = document.getElementById("stage-question");
+    this.stageIncorrect = document.getElementById("stage-incorrect");
+    this.stageCorrect = document.getElementById("stage-correct");
+    this.stageMystery = document.getElementById("stage-mystery");
+    this.stageReveal = document.getElementById("stage-reveal");
 
-    // Canvas
-    this.confettiCanvas = document.getElementById("confetti-canvas");
+    // Question Stage DOM
+    this.questionCategoryIcon = document.getElementById("question-category-icon");
+    this.questionCategoryName = document.getElementById("question-category-name");
+    this.questionText = document.getElementById("question-text");
+    this.optionsGrid = document.getElementById("options-grid");
+    this.btnTeacherCorrect = document.getElementById("btn-teacher-correct");
+    this.btnTeacherIncorrect = document.getElementById("btn-teacher-incorrect");
+    this.btnPeekAnswer = document.getElementById("btn-peek-answer");
+
+    // Feedback DOM
+    this.incorrectRevealedAnswer = document.getElementById("incorrect-revealed-answer");
+    this.incorrectExplanation = document.getElementById("incorrect-explanation");
+    this.btnIncorrectNext = document.getElementById("btn-incorrect-next");
+
+    this.correctRevealedAnswer = document.getElementById("correct-revealed-answer");
+    this.correctExplanation = document.getElementById("correct-explanation");
+    this.btnCorrectContinue = document.getElementById("btn-correct-continue");
+
+    // Mystery & Decision DOM
+    this.mysteryCardElem = document.getElementById("mystery-card-elem");
+    this.keepPassMainChoice = document.getElementById("keep-pass-main-choice");
+    this.btnChoiceKeep = document.getElementById("btn-choice-keep");
+    this.btnChoicePass = document.getElementById("btn-choice-pass");
+
+    // Pass Target Selection DOM
+    this.passTargetSelection = document.getElementById("pass-target-selection");
+    this.passTargetTeamsGrid = document.getElementById("pass-target-teams-grid");
+    this.btnPassTargetBack = document.getElementById("btn-pass-target-back");
+
+    // Reveal DOM
+    this.revealPassTransferBanner = document.getElementById("reveal-pass-transfer-banner");
+    this.revealHeadline = document.getElementById("reveal-headline");
+    this.revealCommentary = document.getElementById("reveal-commentary");
+    this.revealCardElem = document.getElementById("reveal-card-elem");
+    this.revealCardBack = document.getElementById("reveal-card-back");
+    this.revealCardIcon = document.getElementById("reveal-card-icon");
+    this.revealCardPoints = document.getElementById("reveal-card-points");
+    this.revealCardSub = document.getElementById("reveal-card-sub");
+    this.mathTargetTeamName = document.getElementById("math-target-team-name");
+    this.mathPrevScore = document.getElementById("math-prev-score");
+    this.mathOperator = document.getElementById("math-operator");
+    this.mathCardLabel = document.getElementById("math-card-label");
+    this.mathCardValue = document.getElementById("math-card-value");
+    this.mathNewScore = document.getElementById("math-new-score");
+    this.mathPasserNote = document.getElementById("math-passer-note");
+    this.btnRevealNext = document.getElementById("btn-reveal-next");
+
+    // Game Over DOM
+    this.winnerHeadline = document.getElementById("winner-headline");
+    this.podiumRankings = document.getElementById("podium-rankings");
+    this.statMvpAccuracy = document.getElementById("stat-mvp-accuracy");
+    this.statMvpGambler = document.getElementById("stat-mvp-gambler");
+    this.statMvpDodger = document.getElementById("stat-mvp-dodger");
+    this.btnPlayAgain = document.getElementById("btn-play-again");
+    this.btnGameOverMenu = document.getElementById("btn-gameover-menu");
+
+    this.selectedTargetTeamIndex = null;
+    this.turnActionType = null; // "KEEP" or "PASS"
+
+    this.renderTeamInputs();
   }
 
-  // =========================================================================
-  // EVENT BINDINGS
-  // =========================================================================
+  // ===========================================================================
+  // 3. EVENT BINDING
+  // ===========================================================================
   bindEvents() {
-    // Header actions
-    this.btnBrandHome.addEventListener("click", () => this.goToSetup());
-    this.btnSoundToggle.addEventListener("click", () => this.toggleSound());
-    this.btnThemeToggle.addEventListener("click", () => this.toggleTheme());
-    this.btnFullscreenToggle.addEventListener("click", () => this.toggleFullscreen());
-    this.btnOpenTips.addEventListener("click", () => this.openModal(this.modalTips));
-    this.btnOpenLeaderboard.addEventListener("click", () => this.openModal(this.modalLeaderboard));
-
-    // Setup controls
-    this.durationButtons.forEach(btn => {
-      btn.addEventListener("click", () => {
-        soundFX.playPop();
-        this.durationButtons.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        this.duration = parseInt(btn.dataset.time, 10);
-      });
+    // Navigation & Modals
+    this.btnStartGame.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.showScreen("setup");
     });
 
-    this.btnNextPlayerName.addEventListener("click", () => {
-      soundFX.playPop();
-      this.playerNumber++;
-      this.inputPlayerName.value = `Player ${this.playerNumber}`;
+    this.btnSetupBack.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.showScreen("start");
     });
 
-    this.selectCategory.addEventListener("change", (e) => {
-      this.selectedCategory = e.target.value;
-      this.updateDeckCountBadge();
-    });
-
-    this.toggleSpeechRec.addEventListener("change", (e) => {
-      this.speechRecEnabled = e.target.checked;
-      if (this.speechRecEnabled) {
-        this.initSpeechRecognition();
+    this.btnBrandHome.addEventListener("click", () => {
+      soundEngine.playPop();
+      if (this.turnState !== "idle" && this.turnState !== "gameover") {
+        if (confirm("Are you sure you want to exit the current game and return to the main menu?")) {
+          this.stopTimer();
+          this.showScreen("start");
+        }
       } else {
-        this.stopSpeechRecognition();
+        this.showScreen("start");
       }
     });
 
-    this.btnStartGame.addEventListener("click", () => this.startGame());
-
-    // In-game controls
-    this.btnNextQuestion.addEventListener("click", () => this.handleNextQuestion());
-    this.btnCatchYes.addEventListener("click", () => this.handleCaught("YES"));
-    this.btnCatchNo.addEventListener("click", () => this.handleCaught("NO"));
-    this.btnGameNewPlayer.addEventListener("click", () => this.handleNextPlayer());
-    this.btnGameTips.addEventListener("click", () => this.openModal(this.modalTips));
-    this.btnGameHome.addEventListener("click", () => this.goToSetup());
-
-    // Modal Caught buttons
-    this.btnCaughtAgain.addEventListener("click", () => {
-      this.closeModals();
-      this.startGame();
-    });
-    this.btnCaughtNextPlayer.addEventListener("click", () => {
-      this.closeModals();
-      this.handleNextPlayer();
-    });
-    this.btnCaughtHome.addEventListener("click", () => {
-      this.closeModals();
-      this.goToSetup();
+    this.btnHowToPlay.addEventListener("click", () => this.openRulesModal());
+    this.btnOpenRules.addEventListener("click", () => this.openRulesModal());
+    this.btnCloseRules.addEventListener("click", () => this.closeRulesModal());
+    this.modalRules.addEventListener("click", (e) => {
+      if (e.target === this.modalRules) this.closeRulesModal();
     });
 
-    // Modal Victory buttons
-    this.btnVictoryAgain.addEventListener("click", () => {
-      this.closeModals();
-      this.startGame();
-    });
-    this.btnVictoryNextPlayer.addEventListener("click", () => {
-      this.closeModals();
-      this.handleNextPlayer();
-    });
-    this.btnVictoryHome.addEventListener("click", () => {
-      this.closeModals();
-      this.goToSetup();
+    // Sound & Display Toggles
+    this.btnSoundToggle.addEventListener("click", () => {
+      const enabled = soundEngine.toggle();
+      this.btnSoundToggle.textContent = enabled ? "🔊" : "🔇";
+      this.btnSoundToggle.title = enabled ? "Mute Sound" : "Unmute Sound";
+      if (enabled) soundEngine.playPop();
     });
 
-    // Modal Tips buttons
-    this.btnCloseTips.addEventListener("click", () => this.closeModals());
-    this.btnGotItTips.addEventListener("click", () => this.closeModals());
+    this.btnProjectorToggle.addEventListener("click", () => {
+      soundEngine.playPop();
+      document.body.classList.toggle("projector-mode");
+    });
 
-    // Modal Leaderboard buttons
-    this.btnCloseLeaderboard.addEventListener("click", () => this.closeModals());
-    this.btnCloseLeaderboardBottom.addEventListener("click", () => this.closeModals());
-    this.btnClearLeaderboard.addEventListener("click", () => this.clearLeaderboard());
+    this.btnFullscreenToggle.addEventListener("click", () => {
+      soundEngine.playPop();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => console.warn(err));
+      } else {
+        document.exitFullscreen().catch(err => console.warn(err));
+      }
+    });
 
-    // Global Keyboard Shortcuts
-    window.addEventListener("keydown", (e) => this.handleKeyboardShortcuts(e));
+    // Setup Screen Controls
+    this.teamCountSelector.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      soundEngine.playPop();
+      this.teamCountSelector.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      this.selectedTeamCount = parseInt(btn.dataset.teams, 10);
+      this.renderTeamInputs();
+    });
+
+    this.roundCountSelector.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab-btn");
+      if (!btn) return;
+      soundEngine.playPop();
+      this.roundCountSelector.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      this.selectedRounds = parseInt(btn.dataset.rounds, 10);
+    });
+
+    this.btnLaunchGame.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.startNewGame();
+    });
+
+    // Teacher Controls (Question Phase)
+    this.btnTeacherCorrect.addEventListener("click", () => this.handleTeacherCorrect());
+    this.btnTeacherIncorrect.addEventListener("click", () => this.handleTeacherIncorrect());
+
+    this.btnPeekAnswer.addEventListener("click", () => {
+      if (!this.currentQuestion) return;
+      const opt = this.currentQuestion.options[this.currentQuestion.correctIndex];
+      alert(`Teacher Hint:\nCorrect Answer: ${opt}\nExplanation: ${this.currentQuestion.explanation}`);
+    });
+
+    // Feedback Transitions
+    this.btnIncorrectNext.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.advanceToNextTurn();
+    });
+
+    this.btnCorrectContinue.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.enterMysteryCardPhase();
+    });
+
+    // Keep or Pass Decision
+    this.btnChoiceKeep.addEventListener("click", () => this.handleDecisionKeep());
+    this.btnChoicePass.addEventListener("click", () => this.handleDecisionPass());
+    this.btnPassTargetBack.addEventListener("click", () => this.cancelPassTargetSelection());
+
+    // Reveal Next Turn
+    this.btnRevealNext.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.advanceToNextTurn();
+    });
+
+    // Game Over Actions
+    this.btnPlayAgain.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.restartSameTeams();
+    });
+
+    this.btnGameOverMenu.addEventListener("click", () => {
+      soundEngine.playPop();
+      this.showScreen("start");
+    });
+
+    // Global Keyboard Shortcuts for Teachers
+    window.addEventListener("keydown", (e) => this.handleKeyboardShortcut(e));
   }
 
-  // =========================================================================
-  // GAMEPLAY LIFECYCLE
-  // =========================================================================
-  startGame() {
-    soundFX.playStart();
-    this.closeModals();
+  openRulesModal() {
+    soundEngine.playPop();
+    this.modalRules.classList.add("active");
+  }
 
-    // Read and sanitize player name
-    const rawName = this.inputPlayerName.value.trim();
-    this.playerName = rawName || `Player ${this.playerNumber}`;
+  closeRulesModal() {
+    soundEngine.playPop();
+    this.modalRules.classList.remove("active");
+  }
 
-    // Reset scores & stats
-    this.score = 0;
-    this.questionsSurvived = 0;
-    this.questionCount = 0;
-    this.timeRemaining = this.duration;
-    this.usedQuestionIds.clear();
+  // Switch Active Screen
+  showScreen(name) {
+    [this.screenStart, this.screenSetup, this.screenGame, this.screenGameOver].forEach(s => s.classList.remove("active"));
 
-    // Prepare Question Deck
-    this.prepareDeck();
+    if (name === "start") {
+      this.screenStart.classList.add("active");
+      this.headerGameInfo.style.display = "none";
+      this.turnState = "idle";
+    } else if (name === "setup") {
+      this.screenSetup.classList.add("active");
+      this.headerGameInfo.style.display = "none";
+    } else if (name === "game") {
+      this.screenGame.classList.add("active");
+      this.headerGameInfo.style.display = "flex";
+    } else if (name === "gameover") {
+      this.screenGameOver.classList.add("active");
+      this.headerGameInfo.style.display = "none";
+    }
+  }
 
-    // Update Game UI
-    this.gamePlayerName.textContent = this.playerName.toUpperCase();
-    this.gameScoreDisplay.textContent = "0";
-    this.gameSurvivedDisplay.textContent = "0";
-    this.gameTimerDisplay.textContent = this.duration;
+  // Switch Active Sub-Stage inside Game Arena
+  showStage(stageName) {
+    [this.stageQuestion, this.stageIncorrect, this.stageCorrect, this.stageMystery, this.stageReveal].forEach(st => st.classList.remove("active"));
 
-    // Reset Timer Styling
-    this.timerBox.classList.remove("timer-warning", "timer-danger");
-    this.updateTimerProgress(1);
+    if (stageName === "question") this.stageQuestion.classList.add("active");
+    if (stageName === "incorrect") this.stageIncorrect.classList.add("active");
+    if (stageName === "correct") this.stageCorrect.classList.add("active");
+    if (stageName === "mystery") this.stageMystery.classList.add("active");
+    if (stageName === "reveal") this.stageReveal.classList.add("active");
+  }
 
-    // Switch Screens
-    this.screenMain.classList.remove("active");
-    this.screenGame.classList.add("active");
-    this.state = "playing";
+  // Render input fields for team customization
+  renderTeamInputs() {
+    this.teamsInputContainer.innerHTML = "";
+    for (let i = 0; i < this.selectedTeamCount; i++) {
+      const preset = TEAM_PRESETS[i] || { name: `Team ${i + 1}`, avatar: "⭐", color: "var(--neon-cyan)" };
 
-    // Load First Question
-    this.loadNextQuestion(false);
+      const card = document.createElement("div");
+      card.className = "team-input-card";
+      card.innerHTML = `
+        <div class="team-avatar-badge">${preset.avatar}</div>
+        <div class="team-input-fields">
+          <span class="team-num-label">TEAM ${i + 1}</span>
+          <input type="text" class="team-name-input" id="team-input-${i}" value="${preset.name}" placeholder="Team ${i + 1} Name" maxlength="20">
+        </div>
+      `;
+      this.teamsInputContainer.appendChild(card);
+    }
+  }
 
-    // Start Timer
+  // ===========================================================================
+  // 4. GAME INITIALIZATION & DECKS
+  // ===========================================================================
+  startNewGame() {
+    // Read custom team names from setup inputs
+    this.teams = [];
+    for (let i = 0; i < this.selectedTeamCount; i++) {
+      const input = document.getElementById(`team-input-${i}`);
+      const preset = TEAM_PRESETS[i] || { name: `Team ${i + 1}`, avatar: "⭐", color: "var(--neon-cyan)" };
+      const teamName = (input && input.value.trim()) ? input.value.trim() : preset.name;
+
+      this.teams.push({
+        id: i + 1,
+        name: teamName,
+        avatar: preset.avatar,
+        color: preset.color,
+        score: 0,
+        correctCount: 0,
+        wrongCount: 0,
+        keepCount: 0,
+        passCount: 0,
+        highestGain: 0,
+        bestPassDodge: 0
+      });
+    }
+
+    this.totalRounds = this.selectedRounds;
+    this.timerDuration = parseInt(this.settingTimer.value, 10);
+    this.deckMode = this.settingDeckType.value;
+
+    this.currentRound = 1;
+    this.currentTeamIndex = 0;
+
+    // Build fresh shuffled question deck (guaranteed no repeats)
+    this.buildQuestionDeck();
+    this.buildMysteryCardDeck();
+
+    this.showScreen("game");
+    this.renderScoreboard();
+    this.startTurn();
+  }
+
+  restartSameTeams() {
+    this.teams.forEach(t => {
+      t.score = 0;
+      t.correctCount = 0;
+      t.wrongCount = 0;
+      t.keepCount = 0;
+      t.passCount = 0;
+      t.highestGain = 0;
+      t.bestPassDodge = 0;
+    });
+
+    this.currentRound = 1;
+    this.currentTeamIndex = 0;
+
+    this.buildQuestionDeck();
+    this.buildMysteryCardDeck();
+
+    this.showScreen("game");
+    this.renderScoreboard();
+    this.startTurn();
+  }
+
+  buildQuestionDeck() {
+    const rawList = typeof QUESTION_BANK !== 'undefined' ? QUESTION_BANK : [];
+    // Deep clone and shuffle (Fisher-Yates)
+    this.questionDeck = [...rawList].sort(() => Math.random() - 0.5);
+  }
+
+  buildMysteryCardDeck() {
+    let pool = [...STANDARD_CARD_VALUES, ...STANDARD_CARD_VALUES]; // Double standard pool
+    if (this.deckMode === "special") {
+      pool = [...pool, ...SPECIAL_CARDS, ...SPECIAL_CARDS];
+    }
+    this.cardDeck = pool.sort(() => Math.random() - 0.5);
+  }
+
+  drawMysteryCard() {
+    if (this.cardDeck.length === 0) {
+      this.buildMysteryCardDeck();
+    }
+    return this.cardDeck.pop();
+  }
+
+  // ===========================================================================
+  // 5. TURN LIFECYCLE
+  // ===========================================================================
+  startTurn() {
+    this.hasMadeDecision = false;
+    this.selectedTargetTeamIndex = null;
+    this.turnActionType = null;
+    if (this.keepPassMainChoice) this.keepPassMainChoice.style.display = "block";
+    if (this.passTargetSelection) this.passTargetSelection.style.display = "none";
+    if (this.btnPassTargetBack) this.btnPassTargetBack.style.display = "inline-flex";
+    if (this.revealPassTransferBanner) this.revealPassTransferBanner.style.display = "none";
+    if (this.mathPasserNote) this.mathPasserNote.style.display = "none";
+
+    const currentTeam = this.teams[this.currentTeamIndex];
+
+    // Update Header
+    this.headerRoundText.textContent = `ROUND ${this.currentRound} / ${this.totalRounds}`;
+    this.headerTurnIcon.textContent = currentTeam.avatar;
+    this.headerTurnText = document.getElementById("header-turn-text");
+    this.headerTurnText.textContent = `TEAM ${this.currentTeamIndex + 1} / ${this.teams.length}`;
+
+    // Update Banner
+    this.activeTeamAvatar.textContent = currentTeam.avatar;
+    this.activeTeamTitle.textContent = `${currentTeam.name.toUpperCase()}'S TURN`;
+    this.activeTurnSubtitle.textContent = "ANSWER THE QUESTION!";
+
+    // Highlight active team on scoreboard
+    this.renderScoreboard();
+
+    // Pick next question from deck
+    if (this.questionDeck.length === 0) {
+      this.buildQuestionDeck();
+    }
+    this.currentQuestion = this.questionDeck.pop();
+
+    // Prepare Question Stage UI
+    this.questionCategoryIcon.textContent = this.currentQuestion.categoryIcon || "📚";
+    this.questionCategoryName.textContent = this.currentQuestion.category || "English";
+    this.questionText.textContent = this.currentQuestion.question;
+
+    // Render 4 Options
+    for (let i = 0; i < 4; i++) {
+      const optCard = document.getElementById(`option-card-${i}`);
+      const optText = document.getElementById(`option-text-${i}`);
+      optCard.classList.remove("correct-highlight");
+      if (this.currentQuestion.options && this.currentQuestion.options[i]) {
+        // Strip out leading "A) ", "B) " if already present in option string, or preserve neatly
+        optText.textContent = this.currentQuestion.options[i].replace(/^[A-D]\)\s*/, "");
+        optCard.style.display = "flex";
+      } else {
+        optCard.style.display = "none";
+      }
+    }
+
+    this.turnState = "question";
+    this.showStage("question");
+    soundEngine.playWhoosh();
+
+    // Start Timer if enabled
     this.startTimer();
-
-    // Start Speech Recognition if active
-    if (this.speechRecEnabled) {
-      this.startSpeechRecognition();
-    }
   }
 
-  prepareDeck() {
-    if (this.selectedCategory === "ALL") {
-      this.deck = [...QUESTION_BANK];
-    } else {
-      this.deck = QUESTION_BANK.filter(q => q.category === this.selectedCategory);
-      if (this.deck.length === 0) {
-        this.deck = [...QUESTION_BANK];
-      }
-    }
-  }
-
+  // Timer logic
   startTimer() {
-    this.clearInterval();
-    this.timerStartTime = Date.now();
-    const totalMs = this.duration * 1000;
-    let lastSecond = this.duration;
+    this.stopTimer();
+    if (this.timerDuration <= 0) {
+      this.turnTimerDisplay.style.display = "none";
+      return;
+    }
+
+    this.timerRemaining = this.timerDuration;
+    this.turnTimerDisplay.style.display = "inline-flex";
+    this.turnTimerDisplay.classList.remove("warning");
+    this.turnTimerSeconds.textContent = `${this.timerRemaining}s`;
 
     this.timerInterval = setInterval(() => {
-      const elapsedMs = Date.now() - this.timerStartTime;
-      const remainingMs = Math.max(0, totalMs - elapsedMs);
-      const remainingSec = Math.ceil(remainingMs / 1000);
+      this.timerRemaining--;
+      this.turnTimerSeconds.textContent = `${this.timerRemaining}s`;
 
-      this.timeRemaining = remainingSec;
-      this.gameTimerDisplay.textContent = remainingSec;
-
-      // Update Circle Progress
-      const progressFraction = remainingMs / totalMs;
-      this.updateTimerProgress(progressFraction);
-
-      // Warning styling & audio ticking
-      if (remainingSec <= 10) {
-        this.timerBox.classList.add("timer-danger");
-        this.timerBox.classList.remove("timer-warning");
-      } else if (remainingSec <= 15) {
-        this.timerBox.classList.add("timer-warning");
-        this.timerBox.classList.remove("timer-danger");
-      } else {
-        this.timerBox.classList.remove("timer-warning", "timer-danger");
+      if (this.timerRemaining <= 5 && this.timerRemaining > 0) {
+        this.turnTimerDisplay.classList.add("warning");
+        soundEngine.playTimerWarning();
+      } else if (this.timerRemaining > 5) {
+        soundEngine.playTimerTick();
       }
 
-      // Second tick audio trigger
-      if (remainingSec !== lastSecond && remainingSec > 0) {
-        lastSecond = remainingSec;
-        soundFX.playTick(remainingSec <= 10);
+      if (this.timerRemaining <= 0) {
+        this.stopTimer();
       }
-
-      // Timer Complete -> Victory!
-      if (remainingMs <= 0) {
-        this.clearInterval();
-        this.handleVictory();
-      }
-    }, 100);
+    }, 1000);
   }
 
-  updateTimerProgress(fraction) {
-    // Circumference = 2 * PI * 44 = ~276.46
-    const circumference = 276.46;
-    const offset = circumference * (1 - fraction);
-    this.timerProgressRing.style.strokeDashoffset = offset;
-  }
-
-  clearInterval() {
+  stopTimer() {
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
     }
   }
 
-  // =========================================================================
-  // QUESTION MANAGEMENT & SURVIVAL
-  // =========================================================================
-  loadNextQuestion(isSurvival = true) {
-    if (this.state !== "playing") return;
+  // ===========================================================================
+  // 6. TEACHER ANSWER CONTROLS
+  // ===========================================================================
+  handleTeacherCorrect() {
+    if (this.turnState !== "question") return;
+    this.stopTimer();
+    const currentTeam = this.teams[this.currentTeamIndex];
+    currentTeam.correctCount++;
 
-    // Filter questions not yet used
-    let available = this.deck.filter(q => !this.usedQuestionIds.has(q.id));
+    soundEngine.playCorrect();
 
-    // If all used up, reset used set
-    if (available.length === 0) {
-      this.usedQuestionIds.clear();
-      available = [...this.deck];
-    }
+    // Highlight correct option
+    const correctIdx = this.currentQuestion.correctIndex;
+    const correctCard = document.getElementById(`option-card-${correctIdx}`);
+    if (correctCard) correctCard.classList.add("correct-highlight");
 
-    // Pick random question
-    const randomIndex = Math.floor(Math.random() * available.length);
-    const question = available[randomIndex];
+    // Populate Correct Feedback Stage
+    const correctOpt = this.currentQuestion.options[correctIdx];
+    this.correctRevealedAnswer.textContent = correctOpt;
+    this.correctExplanation.textContent = this.currentQuestion.explanation || "";
 
-    this.currentQuestion = question;
-    this.usedQuestionIds.add(question.id);
-    this.questionCount++;
-
-    // Trigger card flip animation
-    this.questionCard.classList.remove("card-flip");
-    void this.questionCard.offsetWidth; // force reflow
-    this.questionCard.classList.add("card-flip");
-
-    // Populate question card UI
-    this.cardCategory.textContent = question.category;
-    this.cardQuestionNum.textContent = `Question #${this.questionCount}`;
-    this.cardQuestionText.textContent = question.text;
-    this.cardHintText.textContent = question.tip ? `"${question.tip}"` : '"Definitely!" or "Never!"';
-
-    // Show dynamic reaction toast
-    if (isSurvival) {
-      const randomReaction = SURVIVAL_REACTIONS[Math.floor(Math.random() * SURVIVAL_REACTIONS.length)];
-      this.reactionText.textContent = randomReaction;
-    } else {
-      this.reactionText.textContent = "Answer without YES or NO!";
-    }
+    this.turnState = "correct_feedback";
+    this.showStage("correct");
   }
 
-  handleNextQuestion() {
-    if (this.state !== "playing") return;
+  handleTeacherIncorrect() {
+    if (this.turnState !== "question") return;
+    this.stopTimer();
+    const currentTeam = this.teams[this.currentTeamIndex];
+    currentTeam.wrongCount++;
 
-    // Play pleasant point chime
-    soundFX.playNext();
+    soundEngine.playIncorrect();
 
-    // Increment score & survived questions
-    this.score += 1;
-    this.questionsSurvived += 1;
+    // Highlight correct option for educational learning
+    const correctIdx = this.currentQuestion.correctIndex;
+    const correctOpt = this.currentQuestion.options[correctIdx];
+    this.incorrectRevealedAnswer.textContent = correctOpt;
+    this.incorrectExplanation.textContent = this.currentQuestion.explanation || "";
 
-    // Update UI counters
-    this.gameScoreDisplay.textContent = this.score;
-    this.gameSurvivedDisplay.textContent = this.questionsSurvived;
-
-    // Score pop animation
-    this.gameScoreDisplay.animate([
-      { transform: "scale(1)" },
-      { transform: "scale(1.4)", color: "#10b981" },
-      { transform: "scale(1)" }
-    ], { duration: 300 });
-
-    // Load next question with survival reaction
-    this.loadNextQuestion(true);
+    this.turnState = "incorrect_feedback";
+    this.showStage("incorrect");
   }
 
-  // =========================================================================
-  // CAUGHT TRIGGER
-  // =========================================================================
-  handleCaught(caughtType = "FORBIDDEN WORD") {
-    if (this.state !== "playing") return;
+  // ===========================================================================
+  // 7. MYSTERY CARD PHASE & DECISION
+  // ===========================================================================
+  enterMysteryCardPhase() {
+    this.turnState = "mystery_choice";
+    this.selectedTargetTeamIndex = null;
+    this.turnActionType = null;
+    this.hasMadeDecision = false;
 
-    this.state = "caught";
-    this.clearInterval();
-    this.stopSpeechRecognition();
+    // Draw the card point object secretly (Value is NOT placed into HTML yet!)
+    this.currentMysteryCard = this.drawMysteryCard();
 
-    // Play comical buzzer & cartoon fail wobble
-    soundFX.playCaught();
+    // Reset mystery card element to unflipped state
+    this.mysteryCardElem.classList.remove("flipped", "shake-suspense");
+    if (this.keepPassMainChoice) this.keepPassMainChoice.style.display = "block";
+    if (this.passTargetSelection) this.passTargetSelection.style.display = "none";
+    if (this.btnPassTargetBack) this.btnPassTargetBack.style.display = "inline-flex";
 
-    // Flash forbidden pills
-    this.flashForbiddenWords(caughtType);
+    this.showStage("mystery");
+  }
 
-    // Calculate time lasted
-    const timeLasted = this.duration - this.timeRemaining;
+  handleDecisionKeep() {
+    if (this.turnState !== "mystery_choice" || this.hasMadeDecision) return;
+    this.hasMadeDecision = true;
+    this.turnActionType = "KEEP";
 
-    // Populate Caught Modal
-    let badgeText = "FORBIDDEN WORD DETECTED";
-    if (caughtType === "YES") {
-      badgeText = "CAUGHT ON: YES / YEAH / YEP";
-    } else if (caughtType === "NO") {
-      badgeText = "CAUGHT ON: NO / NOPE / NAH";
-    } else if (typeof caughtType === "string") {
-      badgeText = `CAUGHT ON: ${caughtType.toUpperCase()}`;
-    }
+    soundEngine.startSuspense();
+    this.mysteryCardElem.classList.add("shake-suspense");
 
-    this.caughtWordText.textContent = badgeText;
-    this.caughtFunnyReaction.textContent = CAUGHT_REACTIONS[Math.floor(Math.random() * CAUGHT_REACTIONS.length)];
-    this.caughtScore.textContent = this.score;
-    this.caughtSurvivedCount.textContent = this.questionsSurvived;
-    this.caughtTimeLasted.textContent = `${timeLasted}s`;
-
-    // Save to Leaderboard
-    this.recordScore({
-      player: this.playerName,
-      duration: `${this.duration}s`,
-      survived: this.questionsSurvived,
-      score: this.score,
-      result: "CAUGHT 🚨",
-      timestamp: Date.now()
-    });
-
-    // Display modal with slight delay for dramatic effect
+    // Dramatic reveal sequence
     setTimeout(() => {
-      this.openModal(this.modalCaught);
-    }, 400);
+      soundEngine.stopSuspense();
+      this.executeKeepReveal();
+    }, 700);
   }
 
-  flashForbiddenWords(type) {
-    const pillsToFlash = [];
-    if (type === "YES") {
-      pillsToFlash.push(this.forbiddenPills.YES, this.forbiddenPills.YEAH, this.forbiddenPills.YEP);
-    } else if (type === "NO") {
-      pillsToFlash.push(this.forbiddenPills.NO, this.forbiddenPills.NOPE, this.forbiddenPills.NAH);
-    } else if (this.forbiddenPills[type]) {
-      pillsToFlash.push(this.forbiddenPills[type]);
+  executeKeepReveal() {
+    const currentTeam = this.teams[this.currentTeamIndex];
+    const card = this.currentMysteryCard;
+    const previousScore = currentTeam.score;
+
+    currentTeam.keepCount++;
+    currentTeam.score += card.value;
+
+    if (card.value > currentTeam.highestGain) {
+      currentTeam.highestGain = card.value;
+    }
+
+    // Sound effect and card styling
+    let reactionText = "🔥 GREAT CHOICE!";
+    let reactionClass = "positive";
+
+    if (card.type === "jackpot" || card.value >= 750) {
+      soundEngine.playJackpot();
+      this.confettiInstance.fireCelebration(1.5);
+      reactionText = "💎 JACKPOT! MASSIVE SCORE!";
+      reactionClass = "positive";
+    } else if (card.type === "disaster" || card.value <= -750) {
+      soundEngine.playDisaster();
+      reactionText = "💣 TOTAL DISASTER! OH NO!";
+      reactionClass = "negative";
+    } else if (card.value > 0) {
+      soundEngine.playPositiveReveal();
+      reactionText = "🔥 GREAT CHOICE! POINTS EARNED!";
+      reactionClass = "positive";
     } else {
-      pillsToFlash.push(...Object.values(this.forbiddenPills));
+      soundEngine.playNegativeReveal();
+      reactionText = "💀 OH NO! A TOUGH LOSS!";
+      reactionClass = "negative";
     }
 
-    pillsToFlash.forEach(pill => {
-      if (pill) {
-        pill.classList.add("caught-flash");
-        setTimeout(() => pill.classList.remove("caught-flash"), 1200);
-      }
-    });
+    // Hide pass transfer banner on KEEP
+    if (this.revealPassTransferBanner) this.revealPassTransferBanner.style.display = "none";
+
+    // Set Reveal Card styling
+    this.revealHeadline.textContent = `🔓 REVEALED: ${card.label} POINTS!`;
+    this.revealHeadline.className = `reveal-status-headline ${reactionClass}`;
+    this.revealCommentary.textContent = reactionText;
+    this.revealCommentary.className = `reveal-commentary ${reactionClass}`;
+
+    this.revealCardBack.className = `card-face card-face-back ${card.type}`;
+    this.revealCardIcon.textContent = card.icon.includes(" ") ? card.icon.split(" ")[0] : card.icon;
+    this.revealCardPoints.textContent = card.label;
+    this.revealCardSub.textContent = "POINTS";
+
+    // Set Score Math Breakdown for Current Team
+    if (this.mathTargetTeamName) this.mathTargetTeamName.textContent = `${currentTeam.avatar} ${currentTeam.name.toUpperCase()}`;
+    this.mathPrevScore.textContent = previousScore;
+    this.mathOperator.textContent = card.value >= 0 ? "+" : "-";
+    this.mathCardLabel.textContent = "Mystery Card";
+    this.mathCardValue.textContent = `${Math.abs(card.value)} pts`;
+    this.mathNewScore.textContent = currentTeam.score;
+    if (this.mathPasserNote) this.mathPasserNote.style.display = "none";
+
+    // Show floating delta popup on scoreboard
+    this.showFloatingDelta(this.currentTeamIndex, card.value);
+
+    // Update scoreboard immediately
+    this.renderScoreboard();
+
+    this.turnState = "reveal";
+    this.showStage("reveal");
   }
 
-  // =========================================================================
-  // VICTORY / SURVIVAL TRIGGER
-  // =========================================================================
-  handleVictory() {
-    this.state = "survived";
-    this.clearInterval();
-    this.stopSpeechRecognition();
+  handleDecisionPass() {
+    if (this.turnState !== "mystery_choice" || this.hasMadeDecision) return;
 
-    // Play grand victory fanfare
-    soundFX.playVictory();
-
-    // Launch Confetti
-    this.triggerConfetti();
-
-    // Determine Victory Rank Title
-    let rank = VICTORY_TITLES[VICTORY_TITLES.length - 1];
-    for (const r of VICTORY_TITLES) {
-      if (this.score >= r.minScore) {
-        rank = r;
-        break;
-      }
-    }
-
-    this.victoryRankTitle.textContent = rank.title;
-    this.victoryScore.textContent = this.score;
-    this.victorySurvivedCount.textContent = this.questionsSurvived;
-    this.victoryDuration.textContent = `${this.duration}s (Full Time)`;
-
-    // Save to Leaderboard
-    this.recordScore({
-      player: this.playerName,
-      duration: `${this.duration}s`,
-      survived: this.questionsSurvived,
-      score: this.score,
-      result: "SURVIVED 🎉",
-      timestamp: Date.now()
-    });
-
-    // Display Victory Modal
-    this.openModal(this.modalVictory);
-  }
-
-  // =========================================================================
-  // NEW PLAYER & HOME NAVIGATION
-  // =========================================================================
-  handleNextPlayer() {
-    this.playerNumber++;
-    this.inputPlayerName.value = `Player ${this.playerNumber}`;
-    this.startGame();
-  }
-
-  goToSetup() {
-    this.clearInterval();
-    this.stopSpeechRecognition();
-    this.closeModals();
-    this.state = "setup";
-    this.screenGame.classList.remove("active");
-    this.screenMain.classList.add("active");
-  }
-
-  // =========================================================================
-  // MODALS & OVERLAYS
-  // =========================================================================
-  openModal(modalElement) {
-    if (!modalElement) return;
-    modalElement.classList.add("active");
-  }
-
-  closeModals() {
-    document.querySelectorAll(".modal-backdrop").forEach(m => m.classList.remove("active"));
-  }
-
-  populateSurvivalTips() {
-    // Positive
-    this.tipsPositiveList.innerHTML = SURVIVAL_CHEAT_SHEET.positive.map(item => `
-      <li>
-        <span class="tip-phrase">${item.phrase}</span>
-        <span class="tip-meaning">${item.meaning}</span>
-        <span class="tip-ex">${item.example}</span>
-      </li>
-    `).join("");
-
-    // Negative
-    this.tipsNegativeList.innerHTML = SURVIVAL_CHEAT_SHEET.negative.map(item => `
-      <li>
-        <span class="tip-phrase">${item.phrase}</span>
-        <span class="tip-meaning">${item.meaning}</span>
-        <span class="tip-ex">${item.example}</span>
-      </li>
-    `).join("");
-
-    // Neutral
-    this.tipsNeutralList.innerHTML = SURVIVAL_CHEAT_SHEET.neutral.map(item => `
-      <li>
-        <span class="tip-phrase">${item.phrase}</span>
-        <span class="tip-meaning">${item.meaning}</span>
-        <span class="tip-ex">${item.example}</span>
-      </li>
-    `).join("");
-  }
-
-  // =========================================================================
-  // LEADERBOARD MANAGEMENT
-  // =========================================================================
-  loadLeaderboard() {
-    try {
-      const saved = localStorage.getItem("dont_say_leaderboard");
-      return saved ? JSON.parse(saved) : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  saveLeaderboard() {
-    try {
-      localStorage.setItem("dont_say_leaderboard", JSON.stringify(this.leaderboard));
-    } catch (e) {
-      console.warn("Storage save error", e);
-    }
-  }
-
-  recordScore(entry) {
-    this.leaderboard.unshift(entry);
-    if (this.leaderboard.length > 50) {
-      this.leaderboard.pop();
-    }
-    this.saveLeaderboard();
-    this.updateLeaderboardUI();
-  }
-
-  updateLeaderboardUI() {
-    if (this.leaderboard.length === 0) {
-      this.leaderboardTbody.innerHTML = "";
-      this.leaderboardEmpty.style.display = "block";
+    if (this.teams.length <= 1) {
+      alert("Cannot pass when only 1 team is playing!");
       return;
     }
 
-    this.leaderboardEmpty.style.display = "none";
-    this.leaderboardTbody.innerHTML = this.leaderboard.map((item, index) => {
-      const rankBadge = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
-      const isSurvived = item.result.includes("SURVIVED");
-      const badgeClass = isSurvived ? "badge-survived" : "badge-caught";
+    // Switch to target selection phase WITHOUT revealing the card value!
+    this.turnState = "pass_target_selection";
+    soundEngine.playPop();
 
-      return `
-        <tr>
-          <td><strong>${rankBadge}</strong></td>
-          <td>${this.escapeHTML(item.player)}</td>
-          <td>${item.duration}</td>
-          <td>${item.survived} Qs</td>
-          <td><strong>${item.score} pts</strong></td>
-          <td><span class="${badgeClass}">${item.result}</span></td>
-        </tr>
+    if (this.keepPassMainChoice) this.keepPassMainChoice.style.display = "none";
+    if (this.passTargetSelection) this.passTargetSelection.style.display = "flex";
+    if (this.btnPassTargetBack) this.btnPassTargetBack.style.display = "inline-flex";
+
+    this.renderPassTargetTeams();
+  }
+
+  cancelPassTargetSelection() {
+    if (this.turnState !== "pass_target_selection" || this.hasMadeDecision) return;
+    this.turnState = "mystery_choice";
+    soundEngine.playPop();
+
+    if (this.passTargetSelection) this.passTargetSelection.style.display = "none";
+    if (this.keepPassMainChoice) this.keepPassMainChoice.style.display = "block";
+  }
+
+  renderPassTargetTeams() {
+    if (!this.passTargetTeamsGrid) return;
+    this.passTargetTeamsGrid.innerHTML = "";
+
+    this.teams.forEach((team, index) => {
+      // Current team CANNOT pass to itself
+      if (index === this.currentTeamIndex) return;
+
+      const card = document.createElement("div");
+      card.className = "pass-target-card";
+      card.setAttribute("style", `--team-border-color: ${team.color}`);
+      card.innerHTML = `
+        <div class="pass-target-avatar">${team.avatar}</div>
+        <div class="pass-target-info">
+          <span class="pass-target-name">${team.name}</span>
+          <span class="pass-target-score">${team.score} POINTS</span>
+        </div>
       `;
-    }).join("");
+
+      card.addEventListener("click", () => this.selectPassTarget(index));
+      this.passTargetTeamsGrid.appendChild(card);
+    });
   }
 
-  clearLeaderboard() {
-    soundFX.playPop();
-    this.leaderboard = [];
-    this.saveLeaderboard();
-    this.updateLeaderboardUI();
-  }
+  selectPassTarget(targetTeamIndex) {
+    if (this.turnState !== "pass_target_selection" || this.hasMadeDecision) return;
+    this.hasMadeDecision = true;
+    this.selectedTargetTeamIndex = targetTeamIndex;
+    this.turnActionType = "PASS";
 
-  escapeHTML(str) {
-    const p = document.createElement("p");
-    p.textContent = str;
-    return p.innerHTML;
-  }
-
-  updateDeckCountBadge() {
-    let count = QUESTION_BANK.length;
-    if (this.selectedCategory !== "ALL") {
-      count = QUESTION_BANK.filter(q => q.category === this.selectedCategory).length;
+    // Disable buttons & back button to lock decision
+    if (this.btnPassTargetBack) this.btnPassTargetBack.style.display = "none";
+    if (this.passTargetTeamsGrid) {
+      const targetCards = this.passTargetTeamsGrid.querySelectorAll(".pass-target-card");
+      targetCards.forEach(c => c.style.pointerEvents = "none");
     }
-    this.deckCountBadge.textContent = `${count} Questions`;
+
+    soundEngine.startSuspense();
+    this.mysteryCardElem.classList.add("shake-suspense");
+
+    // Dramatic reveal sequence
+    setTimeout(() => {
+      soundEngine.stopSuspense();
+      this.executePassReveal(targetTeamIndex);
+    }, 700);
   }
 
-  // =========================================================================
-  // HEADER CONTROLS (Theme, Sound, Fullscreen)
-  // =========================================================================
-  toggleSound() {
-    const enabled = soundFX.toggle();
-    this.btnSoundToggle.textContent = enabled ? "🔊" : "🔇";
-  }
+  executePassReveal(targetTeamIndex) {
+    const passingTeam = this.teams[this.currentTeamIndex];
+    const targetTeam = this.teams[targetTeamIndex];
+    const card = this.currentMysteryCard;
+    const previousTargetScore = targetTeam.score;
 
-  toggleTheme() {
-    soundFX.playPop();
-    const currentTheme = document.documentElement.getAttribute("data-theme");
-    const nextTheme = currentTheme === "projector" ? "dark" : "projector";
-    document.documentElement.setAttribute("data-theme", nextTheme);
-    this.btnThemeToggle.textContent = nextTheme === "projector" ? "🌙" : "📽️";
-    localStorage.setItem("dont_say_theme", nextTheme);
-  }
+    this.turnActionType = "PASS";
+    passingTeam.passCount++;
 
-  toggleFullscreen() {
-    soundFX.playPop();
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(err => {
-        console.warn(`Error enabling fullscreen: ${err.message}`);
-      });
-      this.btnFullscreenToggle.textContent = "✕";
+    // Apply card value to TARGET team's score!
+    targetTeam.score += card.value;
+
+    let reactionHeadline = "";
+    let reactionText = "";
+    let reactionClass = "";
+
+    if (card.value > 0) {
+      // Positive card passed -> Target team gets points, passing team gave advantage!
+      soundEngine.playPositiveReveal();
+      reactionHeadline = "😱 YOU GAVE THEM POINTS!";
+      reactionText = `${targetTeam.avatar} ${targetTeam.name.toUpperCase()} GETS ${card.label}!\nYou just gave them a big advantage! 😂`;
+      reactionClass = "pass-missed";
     } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-        this.btnFullscreenToggle.textContent = "⛶";
+      // Negative card passed -> Target team loses points, smart pass by current team!
+      soundEngine.playNegativeReveal();
+      reactionHeadline = "😎 SMART PASS!";
+      reactionText = `${targetTeam.avatar} ${targetTeam.name.toUpperCase()} LOSES ${Math.abs(card.value)} POINTS!\nThat was a VERY smart pass! 😈`;
+      reactionClass = "pass-smart";
+
+      if (Math.abs(card.value) > passingTeam.bestPassDodge) {
+        passingTeam.bestPassDodge = Math.abs(card.value);
       }
     }
+
+    // Show Pass Transfer Announcement Banner
+    if (this.revealPassTransferBanner) {
+      this.revealPassTransferBanner.style.display = "inline-flex";
+      this.revealPassTransferBanner.textContent = `${passingTeam.avatar} ${passingTeam.name.toUpperCase()} PASSED THE CARD TO ${targetTeam.avatar} ${targetTeam.name.toUpperCase()}!`;
+    }
+
+    // Set Reveal Card styling
+    this.revealHeadline.textContent = reactionHeadline;
+    this.revealHeadline.className = `reveal-status-headline ${reactionClass}`;
+    this.revealCommentary.textContent = reactionText;
+    this.revealCommentary.className = `reveal-commentary ${reactionClass}`;
+
+    this.revealCardBack.className = `card-face card-face-back ${card.type}`;
+    this.revealCardIcon.textContent = card.icon.includes(" ") ? card.icon.split(" ")[0] : card.icon;
+    this.revealCardPoints.textContent = card.label;
+    this.revealCardSub.textContent = "POINTS";
+
+    // Set Score Math Breakdown for TARGET Team
+    if (this.mathTargetTeamName) this.mathTargetTeamName.textContent = `${targetTeam.avatar} ${targetTeam.name.toUpperCase()} (RECEIVING TEAM)`;
+    this.mathPrevScore.textContent = previousTargetScore;
+    this.mathOperator.textContent = card.value >= 0 ? "+" : "-";
+    this.mathCardLabel.textContent = "Passed Mystery Card";
+    this.mathCardValue.textContent = `${Math.abs(card.value)} pts`;
+    this.mathNewScore.textContent = targetTeam.score;
+
+    // Note for passing team (Score unchanged)
+    if (this.mathPasserNote) {
+      this.mathPasserNote.style.display = "block";
+      this.mathPasserNote.textContent = `${passingTeam.avatar} ${passingTeam.name.toUpperCase()}: Score unchanged (${passingTeam.score} pts)`;
+    }
+
+    // Show floating delta popup on scoreboard for TARGET TEAM!
+    this.showFloatingDelta(targetTeamIndex, card.value);
+
+    // Update scoreboard immediately
+    this.renderScoreboard();
+
+    this.turnState = "reveal";
+    this.showStage("reveal");
   }
 
-  // =========================================================================
-  // KEYBOARD SHORTCUTS
-  // =========================================================================
-  handleKeyboardShortcuts(e) {
-    // Ignore keystrokes when typing inside text inputs
-    if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  // ===========================================================================
+  // 8. TURN & ROUND ADVANCEMENT
+  // ===========================================================================
+  advanceToNextTurn() {
+    this.currentTeamIndex++;
 
-    const key = e.key.toLowerCase();
-
-    if (this.state === "playing") {
-      if (e.code === "Space" || e.key === "ArrowRight") {
-        e.preventDefault();
-        this.handleNextQuestion();
-      } else if (key === "y") {
-        e.preventDefault();
-        this.handleCaught("YES");
-      } else if (key === "n") {
-        e.preventDefault();
-        this.handleCaught("NO");
-      } else if (key === "p") {
-        e.preventDefault();
-        this.handleNextPlayer();
-      } else if (key === "h") {
-        e.preventDefault();
-        this.goToSetup();
-      }
-    } else if (this.state === "caught" || this.state === "survived") {
-      if (key === "r" || e.code === "Space" || e.key === "Enter") {
-        e.preventDefault();
-        this.closeModals();
-        this.startGame();
-      } else if (key === "p") {
-        e.preventDefault();
-        this.closeModals();
-        this.handleNextPlayer();
-      } else if (key === "h") {
-        e.preventDefault();
-        this.closeModals();
-        this.goToSetup();
-      }
-    } else if (this.state === "setup") {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        this.startGame();
-      }
+    // Check if round completed
+    if (this.currentTeamIndex >= this.teams.length) {
+      this.currentTeamIndex = 0;
+      this.currentRound++;
     }
 
-    // Global Shortcuts
-    if (key === "m") {
-      this.toggleSound();
-    } else if (key === "f") {
-      this.toggleFullscreen();
-    } else if (e.key === "Escape") {
-      this.closeModals();
-    }
-  }
-
-  // =========================================================================
-  // OPTIONAL SPEECH RECOGNITION (Web Speech API)
-  // =========================================================================
-  initSpeechRecognition() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      alert("Speech recognition is not supported in this browser. You can still use the manual buttons!");
-      this.toggleSpeechRec.checked = false;
-      this.speechRecEnabled = false;
+    // Check if entire game finished
+    if (this.currentRound > this.totalRounds) {
+      this.showFinalScreen();
       return;
     }
 
-    if (!this.speechRecognizer) {
-      this.speechRecognizer = new SpeechRec();
-      this.speechRecognizer.continuous = true;
-      this.speechRecognizer.interimResults = true;
-      this.speechRecognizer.lang = "en-US";
+    this.startTurn();
+  }
 
-      this.speechRecognizer.onresult = (event) => {
-        if (this.state !== "playing") return;
+  // ===========================================================================
+  // 9. LIVE SCOREBOARD & FLOATING DELTAS
+  // ===========================================================================
+  renderScoreboard() {
+    this.liveScoreboardList.innerHTML = "";
 
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          const transcript = event.results[i][0].transcript.toLowerCase().trim();
-          const words = transcript.split(/\s+/);
+    this.teams.forEach((team, index) => {
+      const chip = document.createElement("div");
+      chip.className = `sb-team-chip ${index === this.currentTeamIndex ? "active-turn" : ""}`;
+      chip.id = `sb-team-chip-${index}`;
 
-          const forbiddenList = ["yes", "no", "yeah", "nope", "yep", "nah"];
-          for (const w of words) {
-            const cleanWord = w.replace(/[^a-z]/g, "");
-            if (forbiddenList.includes(cleanWord)) {
-              this.handleCaught(cleanWord.toUpperCase());
-              return;
-            }
+      chip.innerHTML = `
+        <span class="sb-team-avatar">${team.avatar}</span>
+        <span class="sb-team-name">${team.name}</span>
+        <span class="sb-team-score" id="sb-team-score-${index}">${team.score}</span>
+      `;
+      this.liveScoreboardList.appendChild(chip);
+    });
+  }
+
+  showFloatingDelta(teamIndex, deltaValue) {
+    const chip = document.getElementById(`sb-team-chip-${teamIndex}`);
+    if (!chip) return;
+
+    const popup = document.createElement("div");
+    popup.className = `score-delta-popup ${deltaValue >= 0 ? "positive" : "negative"}`;
+    popup.textContent = deltaValue >= 0 ? `+${deltaValue}` : `${deltaValue}`;
+    chip.appendChild(popup);
+
+    setTimeout(() => popup.remove(), 1800);
+  }
+
+  // ===========================================================================
+  // 10. FINAL GAME OVER SCREEN
+  // ===========================================================================
+  showFinalScreen() {
+    this.turnState = "gameover";
+    this.stopTimer();
+
+    // Sort teams by total score descending
+    const rankedTeams = [...this.teams].sort((a, b) => b.score - a.score);
+    const winner = rankedTeams[0];
+
+    // Winner Banner
+    this.winnerHeadline.textContent = `🏆 ${winner.name.toUpperCase()} ARE THE CHAMPIONS!`;
+
+    // Render Podium
+    this.podiumRankings.innerHTML = "";
+    const rankBadges = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣"];
+
+    rankedTeams.forEach((team, idx) => {
+      const card = document.createElement("div");
+      card.className = `podium-rank-card ${idx === 0 ? "rank-1" : idx === 1 ? "rank-2" : idx === 2 ? "rank-3" : ""}`;
+      card.innerHTML = `
+        <div class="rank-badge">${rankBadges[idx] || `${idx + 1}th`}</div>
+        <div class="rank-team-info">
+          <div class="rank-team-name">${team.avatar} ${team.name}</div>
+          <div class="rank-team-sub">Correct: ${team.correctCount} • Keeps: ${team.keepCount} • Passes: ${team.passCount}</div>
+        </div>
+        <div class="rank-team-score">${team.score} pts</div>
+      `;
+      this.podiumRankings.appendChild(card);
+    });
+
+    // Calculate MVP Highlights
+    const mostAccurate = [...this.teams].sort((a, b) => {
+      const accA = (a.correctCount + a.wrongCount) > 0 ? (a.correctCount / (a.correctCount + a.wrongCount)) : 0;
+      const accB = (b.correctCount + b.wrongCount) > 0 ? (b.correctCount / (b.correctCount + b.wrongCount)) : 0;
+      return accB - accA;
+    })[0];
+
+    const highestAccuracyPct = (mostAccurate.correctCount + mostAccurate.wrongCount) > 0
+      ? Math.round((mostAccurate.correctCount / (mostAccurate.correctCount + mostAccurate.wrongCount)) * 100)
+      : 100;
+
+    const biggestGambler = [...this.teams].sort((a, b) => b.highestGain - a.highestGain)[0];
+    const bestDodger = [...this.teams].sort((a, b) => b.bestPassDodge - a.bestPassDodge)[0];
+
+    this.statMvpAccuracy.textContent = `${mostAccurate.avatar} ${mostAccurate.name} (${highestAccuracyPct}%)`;
+    this.statMvpGambler.textContent = `${biggestGambler.avatar} ${biggestGambler.name} (+${biggestGambler.highestGain} pts)`;
+    this.statMvpDodger.textContent = `${bestDodger.avatar} ${bestDodger.name} (-${bestDodger.bestPassDodge} pts dodged)`;
+
+    this.showScreen("gameover");
+
+    // Victory audio & confetti
+    soundEngine.playVictory();
+    this.confettiInstance.fireCelebration(4.0);
+  }
+
+  // ===========================================================================
+  // 11. KEYBOARD SHORTCUTS
+  // ===========================================================================
+  handleKeyboardShortcut(e) {
+    const key = e.key.toUpperCase();
+
+    // Do not trigger if typing in an input field
+    if (document.activeElement && document.activeElement.tagName === "INPUT") return;
+
+    if (this.turnState === "question") {
+      if (key === "C" || key === "1") {
+        e.preventDefault();
+        this.handleTeacherCorrect();
+      } else if (key === "X" || key === "2") {
+        e.preventDefault();
+        this.handleTeacherIncorrect();
+      }
+    } else if (this.turnState === "correct_feedback") {
+      if (key === " " || key === "ENTER") {
+        e.preventDefault();
+        this.enterMysteryCardPhase();
+      }
+    } else if (this.turnState === "incorrect_feedback") {
+      if (key === " " || key === "ENTER") {
+        e.preventDefault();
+        this.advanceToNextTurn();
+      }
+    } else if (this.turnState === "mystery_choice") {
+      if (key === "K") {
+        e.preventDefault();
+        this.handleDecisionKeep();
+      } else if (key === "P") {
+        e.preventDefault();
+        this.handleDecisionPass();
+      }
+    } else if (this.turnState === "pass_target_selection") {
+      if (key === "ESCAPE" || key === "BACKSPACE") {
+        e.preventDefault();
+        this.cancelPassTargetSelection();
+      } else {
+        const num = parseInt(key, 10);
+        if (!isNaN(num)) {
+          const eligible = this.teams
+            .map((t, idx) => ({ ...t, originalIndex: idx }))
+            .filter(t => t.originalIndex !== this.currentTeamIndex);
+          if (num >= 1 && num <= eligible.length) {
+            e.preventDefault();
+            this.selectPassTarget(eligible[num - 1].originalIndex);
           }
         }
-      };
-
-      this.speechRecognizer.onerror = (event) => {
-        console.warn("Speech recognition error:", event.error);
-      };
-
-      this.speechRecognizer.onend = () => {
-        if (this.state === "playing" && this.speechRecEnabled) {
-          try {
-            this.speechRecognizer.start();
-          } catch (e) { }
-        }
-      };
-    }
-  }
-
-  startSpeechRecognition() {
-    if (!this.speechRecognizer) this.initSpeechRecognition();
-    if (this.speechRecognizer && !this.isListening) {
-      try {
-        this.speechRecognizer.start();
-        this.isListening = true;
-        this.speechBanner.classList.remove("hidden");
-      } catch (e) {
-        console.warn("Could not start speech recognition:", e);
+      }
+    } else if (this.turnState === "reveal") {
+      if (key === " " || key === "ENTER") {
+        e.preventDefault();
+        this.advanceToNextTurn();
       }
     }
   }
+}
 
-  stopSpeechRecognition() {
-    if (this.speechRecognizer && this.isListening) {
-      try {
-        this.speechRecognizer.stop();
-        this.isListening = false;
-        this.speechBanner.classList.add("hidden");
-      } catch (e) { }
-    }
+// =============================================================================
+// 12. CONFETTI PARTICLE SYSTEM (Canvas Based)
+// =============================================================================
+class ConfettiManager {
+  constructor(canvasId) {
+    this.canvas = document.getElementById(canvasId);
+    if (!this.canvas) return;
+    this.ctx = this.canvas.getContext("2d");
+    this.particles = [];
+    this.animationId = null;
+
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
   }
 
-  // =========================================================================
-  // CONFETTI CELEBRATION ENGINE
-  // =========================================================================
-  initConfetti() {
-    this.confettiCtx = this.confettiCanvas.getContext("2d");
-    this.confettiParticles = [];
-    this.confettiActive = false;
-
-    const resizeCanvas = () => {
-      this.confettiCanvas.width = window.innerWidth;
-      this.confettiCanvas.height = window.innerHeight;
-    };
-    window.addEventListener("resize", resizeCanvas);
-    resizeCanvas();
+  resize() {
+    if (!this.canvas) return;
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
   }
 
-  triggerConfetti() {
-    this.confettiParticles = [];
-    const colors = ["#fbbf24", "#f43f5e", "#10b981", "#38bdf8", "#a855f7", "#ec4899", "#f59e0b"];
+  fireCelebration(durationSeconds = 3) {
+    if (!this.canvas || !this.ctx) return;
+    this.resize();
 
-    for (let i = 0; i < 180; i++) {
-      this.confettiParticles.push({
-        x: window.innerWidth * 0.5 + (Math.random() - 0.5) * 200,
-        y: window.innerHeight * 0.4,
-        vx: (Math.random() - 0.5) * 18,
-        vy: (Math.random() - 0.8) * 16 - 4,
-        size: Math.random() * 8 + 6,
+    const colors = ["#f59e0b", "#10b981", "#06b6d4", "#ec4899", "#a855f7", "#ffffff", "#facc15"];
+    const count = 140;
+
+    for (let i = 0; i < count; i++) {
+      this.particles.push({
+        x: Math.random() * this.canvas.width,
+        y: -10 - Math.random() * 200,
+        w: 8 + Math.random() * 10,
+        h: 6 + Math.random() * 8,
         color: colors[Math.floor(Math.random() * colors.length)],
+        vx: -3 + Math.random() * 6,
+        vy: 3 + Math.random() * 6,
         rotation: Math.random() * 360,
-        vRot: (Math.random() - 0.5) * 12,
-        gravity: 0.35,
+        vRot: -6 + Math.random() * 12,
         opacity: 1
       });
     }
 
-    this.confettiActive = true;
-    this.animateConfetti();
+    if (!this.animationId) {
+      this.animate();
+    }
+
+    setTimeout(() => {
+      // Fade out
+      this.particles.forEach(p => p.fading = true);
+    }, durationSeconds * 1000);
   }
 
-  animateConfetti() {
-    if (!this.confettiActive) return;
+  animate() {
+    if (!this.ctx) return;
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
-    this.confettiCtx.clearRect(0, 0, this.confettiCanvas.width, this.confettiCanvas.height);
-    let aliveCount = 0;
-
-    for (const p of this.confettiParticles) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
       p.x += p.vx;
       p.y += p.vy;
-      p.vy += p.gravity;
       p.rotation += p.vRot;
-      p.vx *= 0.98;
 
-      if (p.y > this.confettiCanvas.height * 0.6) {
-        p.opacity -= 0.012;
+      if (p.fading) {
+        p.opacity -= 0.02;
       }
 
-      if (p.opacity > 0 && p.y < this.confettiCanvas.height) {
-        aliveCount++;
-        this.confettiCtx.save();
-        this.confettiCtx.translate(p.x, p.y);
-        this.confettiCtx.rotate((p.rotation * Math.PI) / 180);
-        this.confettiCtx.fillStyle = p.color;
-        this.confettiCtx.globalAlpha = Math.max(0, p.opacity);
-        this.confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
-        this.confettiCtx.restore();
+      if (p.opacity <= 0 || p.y > this.canvas.height + 50) {
+        this.particles.splice(i, 1);
+        continue;
       }
+
+      this.ctx.save();
+      this.ctx.translate(p.x, p.y);
+      this.ctx.rotate((p.rotation * Math.PI) / 180);
+      this.ctx.globalAlpha = p.opacity;
+      this.ctx.fillStyle = p.color;
+      this.ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      this.ctx.restore();
     }
 
-    if (aliveCount > 0) {
-      if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => this.animateConfetti());
-      }
+    if (this.particles.length > 0) {
+      this.animationId = requestAnimationFrame(() => this.animate());
     } else {
-      this.confettiActive = false;
-      this.confettiCtx.clearRect(0, 0, this.confettiCanvas.width, this.confettiCanvas.height);
+      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.animationId = null;
     }
   }
 }
 
-// Instantiate Game on DOM Ready
-document.addEventListener("DOMContentLoaded", () => {
-  window.game = new DontSayGame();
+// Instantiate game upon DOM load
+let gameInstance = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("DOMContentLoaded", () => {
+    gameInstance = new KeepOrPassGame();
+  });
+}
 
-  // Restore saved theme
-  const savedTheme = localStorage.getItem("dont_say_theme");
-  if (savedTheme) {
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    const themeBtn = document.getElementById("btn-theme-toggle");
-    if (themeBtn) {
-      themeBtn.textContent = savedTheme === "projector" ? "🌙" : "📽️";
-    }
-  }
-});
-
-// Export for testing
+// Export for automated testing in Node.js
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { DontSayGame };
+  module.exports = { KeepOrPassGame, STANDARD_CARD_VALUES, SPECIAL_CARDS, TEAM_PRESETS };
 }
+

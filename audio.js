@@ -1,21 +1,28 @@
 /**
- * DON'T SAY YES OR NO! - Sound Effects Engine
+ * KEEP OR PASS 🎲 - Audio Engine
  * 100% Web Audio API synthesized audio (Zero external audio files, Zero latency, Zero 404s).
+ * Provides game show sound effects and ambient tension audio.
  */
 
 class SoundFX {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.bgmPlaying = false;
+    this.bgmInterval = null;
+    this.suspenseOscs = [];
 
     // Load saved sound preference
-    const saved = localStorage.getItem("dont_say_sound_enabled");
-    if (saved !== null) {
-      this.enabled = saved === "true";
+    if (typeof localStorage !== "undefined") {
+      const saved = localStorage.getItem("keep_or_pass_sound_enabled");
+      if (saved !== null) {
+        this.enabled = saved === "true";
+      }
     }
   }
 
   init() {
+    if (typeof window === "undefined") return;
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
@@ -29,12 +36,18 @@ class SoundFX {
 
   toggle() {
     this.enabled = !this.enabled;
-    localStorage.setItem("dont_say_sound_enabled", this.enabled);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("keep_or_pass_sound_enabled", this.enabled);
+    }
+    if (!this.enabled) {
+      this.stopSuspense();
+      this.stopBgm();
+    }
     return this.enabled;
   }
 
-  playTone(freq, type, duration, startTime = 0, gainLevel = 0.15) {
-    if (!this.enabled) return;
+  playTone(freq, type = "sine", duration = 0.2, startTime = 0, gainLevel = 0.15) {
+    if (!this.enabled || typeof window === "undefined") return;
     this.init();
     if (!this.ctx) return;
 
@@ -55,11 +68,11 @@ class SoundFX {
       osc.start(t);
       osc.stop(t + duration);
     } catch (e) {
-      console.warn("Audio play tone error:", e);
+      console.warn("Audio error:", e);
     }
   }
 
-  // Button click / Pop sound
+  // Interactive button click / pop
   playPop() {
     if (!this.enabled) return;
     this.init();
@@ -71,40 +84,24 @@ class SoundFX {
       const gain = this.ctx.createGain();
 
       osc.type = "sine";
-      osc.frequency.setValueAtTime(600, t);
-      osc.frequency.exponentialRampToValueAtTime(880, t + 0.06);
+      osc.frequency.setValueAtTime(520, t);
+      osc.frequency.exponentialRampToValueAtTime(900, t + 0.05);
 
       gain.gain.setValueAtTime(0.12, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
 
       osc.start(t);
-      osc.stop(t + 0.06);
+      osc.stop(t + 0.05);
     } catch (e) {
       console.warn(e);
     }
   }
 
-  // Next Question / Point Ding
-  playNext() {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
-
-    try {
-      const notes = [587.33, 880, 1174.66]; // D5, A5, D6
-      notes.forEach((freq, idx) => {
-        this.playTone(freq, "sine", 0.25, idx * 0.05, 0.18);
-      });
-    } catch (e) {
-      console.warn(e);
-    }
-  }
-
-  // Timer Tick (Normal vs Urgent low-time tick)
-  playTick(isUrgent = false) {
+  // Question appears / Whoosh
+  playWhoosh() {
     if (!this.enabled) return;
     this.init();
     if (!this.ctx) return;
@@ -114,192 +111,320 @@ class SoundFX {
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
 
-      osc.type = isUrgent ? "triangle" : "sine";
-      const startFreq = isUrgent ? 880 : 440;
-      osc.frequency.setValueAtTime(startFreq, t);
-      osc.frequency.exponentialRampToValueAtTime(isUrgent ? 1200 : 300, t + 0.04);
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(180, t);
+      osc.frequency.exponentialRampToValueAtTime(620, t + 0.18);
 
-      const vol = isUrgent ? 0.22 : 0.08;
-      gain.gain.setValueAtTime(vol, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
 
       osc.connect(gain);
       gain.connect(this.ctx.destination);
 
       osc.start(t);
-      osc.stop(t + 0.04);
-
-      // Urgent double tick
-      if (isUrgent) {
-        setTimeout(() => {
-          if (!this.enabled || !this.ctx) return;
-          const t2 = this.ctx.currentTime;
-          const osc2 = this.ctx.createOscillator();
-          const gain2 = this.ctx.createGain();
-          osc2.type = "sine";
-          osc2.frequency.setValueAtTime(1050, t2);
-          gain2.gain.setValueAtTime(0.18, t2);
-          gain2.gain.exponentialRampToValueAtTime(0.001, t2 + 0.04);
-          osc2.connect(gain2);
-          gain2.connect(this.ctx.destination);
-          osc2.start(t2);
-          osc2.stop(t2 + 0.04);
-        }, 120);
-      }
+      osc.stop(t + 0.18);
     } catch (e) {
       console.warn(e);
     }
   }
 
-  // Caught Buzzer & Cartoon Fail Wobble
-  playCaught() {
+  // Correct answer - uplifting classroom chime
+  playCorrect() {
     if (!this.enabled) return;
     this.init();
     if (!this.ctx) return;
 
     try {
-      const t = this.ctx.currentTime;
-
-      // 1. Harsh Sawtooth Buzzer
-      const buzzer = this.ctx.createOscillator();
-      const bGain = this.ctx.createGain();
-      buzzer.type = "sawtooth";
-      buzzer.frequency.setValueAtTime(180, t);
-      buzzer.frequency.linearRampToValueAtTime(90, t + 0.4);
-
-      bGain.gain.setValueAtTime(0.35, t);
-      bGain.gain.linearRampToValueAtTime(0.01, t + 0.4);
-
-      buzzer.connect(bGain);
-      bGain.connect(this.ctx.destination);
-
-      buzzer.start(t);
-      buzzer.stop(t + 0.4);
-
-      // 2. Cartoon Wah-Wah descending notes
-      const wahNotes = [329.63, 311.13, 293.66, 277.18]; // E4, Eb4, D4, Db4
-      wahNotes.forEach((freq, idx) => {
-        const wt = t + 0.35 + (idx * 0.18);
-        const wOsc = this.ctx.createOscillator();
-        const wGain = this.ctx.createGain();
-
-        wOsc.type = "triangle";
-        wOsc.frequency.setValueAtTime(freq, wt);
-        wOsc.frequency.linearRampToValueAtTime(freq - 20, wt + 0.16);
-
-        wGain.gain.setValueAtTime(0.25, wt);
-        wGain.gain.exponentialRampToValueAtTime(0.001, wt + 0.16);
-
-        wOsc.connect(wGain);
-        wGain.connect(this.ctx.destination);
-
-        wOsc.start(wt);
-        wOsc.stop(wt + 0.16);
+      // Arpeggio: C5 -> E5 -> G5 -> C6
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        this.playTone(freq, "triangle", 0.35, idx * 0.08, 0.22);
       });
     } catch (e) {
       console.warn(e);
     }
   }
 
-  // Victory / Survival Fanfare
+  // Incorrect answer - Game show buzzer
+  playIncorrect() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const t = this.ctx.currentTime;
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc1.type = "sawtooth";
+      osc2.type = "sawtooth";
+
+      osc1.frequency.setValueAtTime(130, t);
+      osc2.frequency.setValueAtTime(138, t); // Dissonant beating
+      osc1.frequency.exponentialRampToValueAtTime(80, t + 0.4);
+      osc2.frequency.exponentialRampToValueAtTime(85, t + 0.4);
+
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc1.start(t);
+      osc2.start(t);
+      osc1.stop(t + 0.45);
+      osc2.stop(t + 0.45);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Suspense Drumroll / Heartbeat when mystery card is about to be revealed
+  startSuspense() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    this.stopSuspense();
+
+    try {
+      const beat = () => {
+        if (!this.enabled) return;
+        const t = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(90, t);
+        osc.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+
+        gain.gain.setValueAtTime(0.3, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + 0.12);
+      };
+
+      beat();
+      this.suspenseTimer = setInterval(beat, 240);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  stopSuspense() {
+    if (this.suspenseTimer) {
+      clearInterval(this.suspenseTimer);
+      this.suspenseTimer = null;
+    }
+  }
+
+  // Positive Keep Reveal - Fanfare & celebration
+  playPositiveReveal() {
+    this.stopSuspense();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      // Fanfare: G4, C5, E5, G5 (extended)
+      const chord = [392.00, 523.25, 659.25, 783.99, 1046.50];
+      chord.forEach((freq, idx) => {
+        this.playTone(freq, "triangle", 0.5, idx * 0.07, 0.2);
+        // Sparkle overtone
+        this.playTone(freq * 2, "sine", 0.4, idx * 0.07 + 0.05, 0.08);
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Negative Keep Reveal - Sad trombone / Doom sound
+  playNegativeReveal() {
+    this.stopSuspense();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      // Sad trombone sequence: F4, E4, Eb4, D4 (slide down)
+      const notes = [
+        { f: 349.23, d: 0.22, delay: 0.0 },
+        { f: 329.63, d: 0.22, delay: 0.22 },
+        { f: 311.13, d: 0.22, delay: 0.44 },
+        { f: 293.66, d: 0.65, delay: 0.66 }
+      ];
+
+      notes.forEach(n => {
+        const t = this.ctx.currentTime + n.delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(n.f, t);
+        if (n.d > 0.4) {
+          // Slide downwards on last note
+          osc.frequency.linearRampToValueAtTime(n.f * 0.75, t + n.d);
+        }
+
+        gain.gain.setValueAtTime(0.18, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + n.d);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(t);
+        osc.stop(t + n.d);
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Special Jackpot (+1000)
+  playJackpot() {
+    this.stopSuspense();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const melody = [523.25, 659.25, 783.99, 1046.50, 1318.51, 1567.98];
+      melody.forEach((freq, idx) => {
+        this.playTone(freq, "triangle", 0.6, idx * 0.09, 0.25);
+        this.playTone(freq * 1.5, "sine", 0.4, idx * 0.09, 0.1);
+      });
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Special Disaster (-1000)
+  playDisaster() {
+    this.stopSuspense();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const t = this.ctx.currentTime;
+      // Low boom
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(160, t);
+      osc.frequency.exponentialRampToValueAtTime(30, t + 0.8);
+      gain.gain.setValueAtTime(0.35, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(t);
+      osc.stop(t + 0.8);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Pass action sound (Swoosh / Dodge)
+  playPass() {
+    this.stopSuspense();
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(700, t);
+      osc.frequency.exponentialRampToValueAtTime(250, t + 0.2);
+
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(t);
+      osc.stop(t + 0.2);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Victory game fanfare
   playVictory() {
     if (!this.enabled) return;
     this.init();
     if (!this.ctx) return;
 
     try {
-      const t = this.ctx.currentTime;
-
-      // Fanfare sequence: C4, E4, G4, C5, G4, C5
-      const notes = [
-        { f: 523.25, d: 0.15, gap: 0.00 },
-        { f: 659.25, d: 0.15, gap: 0.14 },
-        { f: 783.99, d: 0.15, gap: 0.28 },
-        { f: 1046.50, d: 0.45, gap: 0.42 },
-        { f: 880.00, d: 0.20, gap: 0.85 },
-        { f: 1046.50, d: 0.65, gap: 1.05 }
+      const victoryNotes = [
+        { f: 523.25, d: 0.15, delay: 0.0 },
+        { f: 523.25, d: 0.15, delay: 0.16 },
+        { f: 523.25, d: 0.15, delay: 0.32 },
+        { f: 659.25, d: 0.35, delay: 0.48 },
+        { f: 587.33, d: 0.2, delay: 0.85 },
+        { f: 659.25, d: 0.2, delay: 1.05 },
+        { f: 783.99, d: 0.7, delay: 1.25 }
       ];
 
-      notes.forEach(n => {
-        const nt = t + n.gap;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(n.f, nt);
-
-        gain.gain.setValueAtTime(0.24, nt);
-        gain.gain.exponentialRampToValueAtTime(0.001, nt + n.d);
-
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-
-        osc.start(nt);
-        osc.stop(nt + n.d);
+      victoryNotes.forEach(n => {
+        this.playTone(n.f, "triangle", n.d, n.delay, 0.25);
+        this.playTone(n.f * 1.5, "sine", n.d * 0.8, n.delay, 0.1);
       });
-
-      // Cheering / noise burst
-      this.playCheerBurst(t + 0.4);
     } catch (e) {
       console.warn(e);
     }
   }
 
-  // Simulated crowd cheer burst using filtered noise
-  playCheerBurst(startTime) {
-    if (!this.ctx) return;
-    try {
-      const bufferSize = this.ctx.sampleRate * 1.5;
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const output = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        output[i] = (Math.random() * 2 - 1) * 0.15;
-      }
-
-      const whiteNoise = this.ctx.createBufferSource();
-      whiteNoise.buffer = buffer;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1000, startTime);
-      filter.Q.setValueAtTime(1.5, startTime);
-
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.01, startTime);
-      gain.gain.linearRampToValueAtTime(0.12, startTime + 0.3);
-      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.4);
-
-      whiteNoise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-
-      whiteNoise.start(startTime);
-      whiteNoise.stop(startTime + 1.5);
-    } catch (e) {
-      // Noise buffer optional fallback
-    }
-  }
-
-  // Start game sequence sound
-  playStart() {
+  // Timer Tick
+  playTimerTick() {
     if (!this.enabled) return;
     this.init();
     if (!this.ctx) return;
 
     try {
-      const freqs = [440, 554.37, 659.25, 880];
-      freqs.forEach((f, i) => {
-        this.playTone(f, "sine", 0.18, i * 0.08, 0.2);
-      });
+      this.playTone(800, "sine", 0.04, 0, 0.08);
     } catch (e) {
       console.warn(e);
     }
   }
+
+  // Timer Alert (final 5 seconds)
+  playTimerWarning() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      this.playTone(1100, "square", 0.08, 0, 0.15);
+    } catch (e) {
+      console.warn(e);
+    }
+  }
+
+  // Stop background music
+  stopBgm() {
+    if (this.bgmInterval) {
+      clearInterval(this.bgmInterval);
+      this.bgmInterval = null;
+    }
+    this.bgmPlaying = false;
+  }
 }
 
-// Global sound instance
-const soundFX = new SoundFX();
+// Global Sound Instance
+const soundEngine = new SoundFX();
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { SoundFX, soundFX };
+  module.exports = { SoundFX, soundEngine };
 }

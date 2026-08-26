@@ -1,7 +1,7 @@
 /**
- * Production Build Script for "DON'T SAY YES OR NO!"
- * 1. Runs validation tests
- * 2. Creates the 'public' output directory
+ * Production Build Script for "KEEP OR PASS 🎲"
+ * 1. Runs test suite, DOM verification, and end-to-end simulations
+ * 2. Prepares 'public' output directory
  * 3. Copies all production assets (index.html, styles.css, app.js, audio.js, questions.js)
  * 4. Verifies output directory integrity
  */
@@ -14,7 +14,7 @@ const rootDir = __dirname;
 const outputDir = path.join(rootDir, 'public');
 
 console.log("=================================================");
-console.log("🚀 STARTING PRODUCTION BUILD");
+console.log("🚀 STARTING KEEP OR PASS PRODUCTION BUILD");
 console.log("=================================================\n");
 
 // Step 1: Run verification tests
@@ -23,7 +23,8 @@ try {
   execSync('node test-runner.js', { stdio: 'inherit', cwd: rootDir });
   execSync('node verify-dom.js', { stdio: 'inherit', cwd: rootDir });
   execSync('node e2e-simulation.js', { stdio: 'inherit', cwd: rootDir });
-  console.log("✅ All tests passed successfully.\n");
+  execSync('node verify-http.js', { stdio: 'inherit', cwd: rootDir });
+  console.log("✅ All automated tests passed successfully.\n");
 } catch (err) {
   console.error("❌ Build failed during test verification.");
   process.exit(1);
@@ -59,18 +60,16 @@ filesToCopy.forEach(fileName => {
   console.log(`  ✓ Copied ${fileName} (${stats.size} bytes) -> public/${fileName}`);
 });
 
-// Step 4: Verify production output directory
+// Step 4: Verify build integrity
 console.log("\n🔍 Step 4: Verifying 'public' directory integrity...");
-const outputFiles = fs.readdirSync(outputDir);
-console.log(`  Output directory contents (${outputDir}):`, outputFiles);
+const builtFiles = fs.readdirSync(outputDir);
+console.log(`  Found ${builtFiles.length} files in public directory: ${builtFiles.join(', ')}`);
 
-const allCopied = filesToCopy.every(f => outputFiles.includes(f));
-if (!allCopied) {
-  console.error("❌ Output directory is missing required files!");
+if (filesToCopy.every(f => builtFiles.includes(f))) {
+  console.log("\n=================================================");
+  console.log("🎉 PRODUCTION BUILD COMPLETED SUCCESSFULLY!");
+  console.log("=================================================");
+} else {
+  console.error("\n❌ Build verification failed: Not all required files are present in public directory.");
   process.exit(1);
 }
-
-console.log("\n=================================================");
-console.log("✨ PRODUCTION BUILD COMPLETED SUCCESSFULLY!");
-console.log(`📂 Output Directory: ${outputDir}`);
-console.log("=================================================\n");
