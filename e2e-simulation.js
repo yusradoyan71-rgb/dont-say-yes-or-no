@@ -336,8 +336,11 @@ console.log("\n=================================================");
 console.log(`📊 SIMULATION COMPLETE: ${passed} PASSED, ${failed} FAILED`);
 console.log("=================================================\n");
 
+game.clearInterval();
+
 if (failed > 0) {
   process.exit(1);
 } else {
   console.log("🎉 ALL E2E GAMEPLAY TESTS PASSED WITH 100% SUCCESS!");
+  process.exit(0);
 }

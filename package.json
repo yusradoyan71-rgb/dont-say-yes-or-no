@@ -5,8 +5,8 @@
   "private": true,
   "scripts": {
     "test": "node test-runner.js && node verify-dom.js && node e2e-simulation.js",
-    "build": "node test-runner.js && node verify-dom.js",
-    "start": "npx serve ."
+    "build": "node build.js",
+    "start": "npx serve public"
   },
   "keywords": [
     "english-game",
