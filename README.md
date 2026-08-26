@@ -1,90 +1,67 @@
-# KEEP OR PASS 🎲 — Interactive Classroom English Game
+# 🚫 DON'T SAY YES OR NO! - Middle School English Game
 
-> **"Answer correctly. Take the risk. Win the game."**
-> A modern TV game-show style interactive browser game designed for **7th and 8th Grade English students (CEFR A2–B1 Level / Ages 12–14)**.
+An interactive, high-energy classroom web game crafted specifically for **7th and 8th grade English learners (A2–B1 CEFR level)**.
 
----
-
-## 🌟 Overview
-
-**KEEP OR PASS 🎲** is a team-based classroom game that combines English curriculum knowledge with suspenseful decision-making. Teams take turns answering 7th/8th-grade curriculum questions. Only correct answers earn the right to play the **Mystery Card**. Teams must then decide whether to **KEEP** the unknown points (which can be positive or negative) or **PASS** the mystery card to another team before the value is revealed!
+![Don't Say Yes or No](https://img.shields.io/badge/CEFR-A2--B1-indigo?style=for-the-badge)
+![Web Audio API](https://img.shields.io/badge/Sound-Web%20Audio%20API-emerald?style=for-the-badge)
+![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20(Pure%20HTML%2FCSS%2FJS)-blue?style=for-the-badge)
 
 ---
 
-## 🎮 Core Game Flow
+## 🎯 Game Concept
 
-```
-[ START GAME ]
-       ↓
-[ TEAM SETUP ] (2–6 Teams, Custom Names, 5/10/15/20 Rounds, Timer)
-       ↓
-[ ROUND SYSTEM ] (Teams play in strict turn order)
-       ↓
-[ QUESTION PHASE ]
-  - English question displayed with 4 choices (A, B, C, D)
-  - Students discuss verbally in class
-  - Teacher controls result: [ ✅ CORRECT ] or [ ❌ INCORRECT ]
-       ↓
-  ┌─────────────────────────┴─────────────────────────┐
-  ▼                                                   ▼
-[ INCORRECT ]                                       [ CORRECT ]
-  - ❌ Incorrect banner                               - 🎉 Correct banner
-  - Shows correct answer & learning tip               - "YOU EARNED A KEEP OR PASS CHANCE!"
-  - 0 POINTS awarded                                  - [ CONTINUE ] button
-  - No Keep or Pass                                   - Mystery Card appears: 🎁 MYSTERY CARD (???)
-  - [ NEXT TEAM ] → Turn ends                         - Team chooses:
-                                                        • [ KEEP ✅ ]: Current team keeps card.
-                                                          Card is revealed (+/- points applied to active team).
-                                                        • [ PASS ➡️ ]: Current team chooses TARGET OPPONENT TEAM.
-                                                          Card is revealed (+/- points applied to receiving team).
-                                                          Active team's score remains safe (0 pts change).
-                                                      - [ NEXT TEAM ] → Advances to next team in normal order
-       ↓
-[ FINAL PODIUM ] (After all rounds complete)
-  - 🏆 Final Scores Ranked (1st, 2nd, 3rd...)
-  - 👑 Champion Announcement with celebratory confetti
-  - Match MVP Awards (Accuracy, Biggest Gambler, Best Dodger)
-  - [ PLAY AGAIN ] & [ MAIN MENU ]
-```
+1. One student is the **PLAYER** in the hot seat.
+2. The teacher or classmates ask the student the question shown on the screen.
+3. The player must answer **without using any forbidden word**:
+   - ❌ **YES**
+   - ❌ **NO**
+   - ❌ **YEAH**
+   - ❌ **NOPE**
+   - ❌ **YEP**
+   - ❌ **NAH**
+4. If the player answers safely, the host clicks **`[ NEXT QUESTION ]`** to award **+1 point** and flip to the next question.
+5. If the player slips up and says any forbidden word, the host or classmates press **`[ 🚨 I HEARD YES! ]`** or **`[ 🚨 I HEARD NO! ]`** to catch them!
+6. Survive until the countdown timer hits 0 to win the round and trigger the victory celebration!
 
 ---
 
-## 🕹️ Teacher Controls & Keyboard Shortcuts
+## ✨ Features
 
-| Key | Action | Context |
-| :--- | :--- | :--- |
-| **`C`** or **`1`** | **Mark Correct** | Question Phase |
-| **`X`** or **`2`** | **Mark Incorrect** | Question Phase |
-| **`K`** | **Choose KEEP** | Mystery Card Phase |
-| **`P`** | **Choose PASS** | Mystery Card Phase |
-| **`1` - `9`** | **Select Target Team** | PASS Target Selection Phase |
-| **`Esc`** / **`Backspace`** | **Back to Keep/Pass** | PASS Target Selection Phase |
-| **`Space`** or **`Enter`** | **Continue / Next Team** | Feedback & Reveal Phase |
-
----
-
-## 📚 English Curriculum Topics (165+ Questions)
-
-- **Tenses**: Simple Past (regular & irregular verbs), Simple Present, Present Continuous, Future (`will` vs. `going to`), Past Continuous, Present Perfect basics
-- **Grammar**: Modal verbs (`can`, `must`, `should`, `have to`), Comparatives & Superlatives, Prepositions of place & time, Adverbs of frequency & manner, Conjunctions (`because`, `so`, `but`, `although`), Quantifiers (`much`, `many`, `a few`), Pronouns & Possessives
-- **Vocabulary & Communication**: School, Daily routines, Chores, Food & Health, Technology, Animals & Nature, Sports, Opposites & Synonyms, Social conversations, Reading riddles & logic
+- 🎮 **Game-Show Challenge Aesthetic**: Vibrant dark theme with neon glows, card flip animations, and energetic UI.
+- 📽️ **Projector / Daylight High-Contrast Mode**: 1-click toggle for bright classrooms with sharp legibility.
+- ⏱️ **Real-Time Countdown Timer**: 30s, 60s, or 90s round lengths with visual SVG progress ring, danger pulses, and audio ticking.
+- 📚 **180+ Curated Questions**: Across 8 middle-school-friendly categories (Food, Gaming, School, Pop Culture, Animals, Sports, Habits, and Tricky Bait Traps).
+- 🔄 **Strict Non-Repeating Deck**: Questions never repeat within the same game.
+- 🔊 **100% Web Audio API Sound Effects**: Zero external mp3 downloads or network dependencies (Tick-tock, buzzer, fanfare, applause, success chimes).
+- 💡 **A2–B1 Survival Guide Drawer**: In-game cheat sheet teaching students alternative answers (*"Definitely!", "Never!", "Of course!", "I don't think so!", "Sometimes!"*).
+- 🏆 **Classroom Scoreboard**: Tracks scores across `Player 1`, `Player 2`, etc. during a class period.
+- 🎤 **Optional Voice Assistant Mode**: Experimental browser speech recognition for auto-catching forbidden words.
 
 ---
 
-## 🛠️ Running the Test & Build Suite
+## ⌨️ Keyboard Shortcuts for Teachers & Hosts
+
+| Key | Action |
+|-----|--------|
+| <kbd>Space</kbd> or <kbd>→</kbd> | **Next Question** (Award +1 point & flip card) |
+| <kbd>Y</kbd> | **Catch "YES / YEAH / YEP"** 🚨 |
+| <kbd>N</kbd> | **Catch "NO / NOPE / NAH"** 🚨 |
+| <kbd>P</kbd> | **Next Player** (Advance to next student) |
+| <kbd>R</kbd> or <kbd>Enter</kbd> | **Play Again / Restart** |
+| <kbd>H</kbd> | **Home / Main Menu** |
+| <kbd>F</kbd> | **Toggle Fullscreen Projector Mode** |
+| <kbd>M</kbd> | **Mute / Unmute Sound Effects** |
+
+---
+
+## 🚀 How to Run Locally
+
+You can open `index.html` directly in any modern browser (Chrome, Edge, Firefox, Safari) or serve it with any local static server:
 
 ```bash
-# Run all verification tests
-npm test
+# Using Python
+python -m http.server 8000
 
-# Build production bundle to public/
-npm run build
+# Using Node / npx
+npx serve .
 ```
-
----
-
-## 🎨 Visual Design & Tech Stack
-
-- **Vanilla HTML5 & CSS3**: Glassmorphism, 3D flip card animations, glowing neon accents, and responsive layout for interactive whiteboards and projectors.
-- **Web Audio API**: 100% synthesized sound effects (correct chimes, buzzers, suspense drumrolls, fanfares, timer ticks) with zero external MP3 dependencies.
-- **HTML5 Canvas Particle Confetti**: Dynamic celebration animations for winners.

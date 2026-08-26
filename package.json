@@ -1,21 +1,21 @@
 {
-  "name": "keep-or-pass-english-game",
+  "name": "dont-say-yes-or-no",
   "version": "1.0.0",
-  "description": "Interactive TV Game-Show Style Classroom English Game for 7th & 8th Grade Students (A2-B1)",
+  "description": "Interactive classroom English web game for 7th & 8th graders (A2-B1)",
   "private": true,
   "scripts": {
     "test": "node test-runner.js && node verify-dom.js && node e2e-simulation.js",
-    "build": "node build.js",
-    "start": "npx serve public"
+    "build": "node test-runner.js && node verify-dom.js",
+    "start": "npx serve ."
   },
   "keywords": [
     "english-game",
     "classroom-game",
-    "keep-or-pass",
-    "middle-school",
+    "esl",
     "a2-b1",
-    "game-show",
-    "interactive-quiz"
+    "middle-school",
+    "taboo",
+    "dont-say-yes-or-no"
   ],
   "author": "English Classroom Games",
   "license": "MIT"

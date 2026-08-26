@@ -1,141 +1,165 @@
 /**
- * DOM Structure & Element Verification for KEEP OR PASS 🎲
- * Verifies that all required IDs, buttons, containers, and elements are present in index.html.
+ * Comprehensive DOM and Component Verification Test
+ * Parses index.html and checks that all required elements, IDs, classes, and scripts are properly configured.
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const htmlPath = path.join(__dirname, 'index.html');
-const html = fs.readFileSync(htmlPath, 'utf-8');
-
-let passedTests = 0;
-let failedTests = 0;
-
-function assert(condition, message) {
-  if (condition) {
-    console.log(`  ✅ PASS: ${message}`);
-    passedTests++;
-  } else {
-    console.error(`  ❌ FAIL: ${message}`);
-    failedTests++;
-  }
-}
+const htmlContent = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const cssContent = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+const jsContent = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
+const questionsContent = fs.readFileSync(path.join(__dirname, 'questions.js'), 'utf8');
+const audioContent = fs.readFileSync(path.join(__dirname, 'audio.js'), 'utf8');
 
 console.log("=================================================");
-console.log("🔍 VERIFYING DOM STRUCTURE & IDs IN index.html");
+console.log("🛠️ RUNNING DOM & STATIC ASSETS VERIFICATION");
 console.log("=================================================\n");
 
-// Required Element IDs from Requirements
+let errors = [];
+
+// 1. Required IDs in index.html
 const requiredIds = [
-  // Screens
-  "screen-start",
-  "screen-setup",
-  "screen-game",
-  "screen-gameover",
-
-  // Start Screen
-  "btn-start-game",
-  "btn-how-to-play",
-
-  // Setup Screen
-  "team-count-selector",
-  "teams-input-container",
-  "round-count-selector",
-  "setting-timer",
-  "setting-deck-type",
-  "btn-setup-back",
-  "btn-launch-game",
-
-  // Live Scoreboard
-  "live-scoreboard-bar",
-  "scoreboard-teams-list",
-
-  // Turn Header
-  "header-round-text",
-  "header-turn-icon",
-  "header-turn-text",
-  "active-team-avatar",
-  "active-team-title",
-  "active-turn-subtitle",
-
-  // Stages
-  "stage-question",
-  "stage-incorrect",
-  "stage-correct",
-  "stage-mystery",
-  "stage-reveal",
-
-  // Question Phase
-  "question-category-tag",
-  "question-text",
-  "options-grid",
-  "btn-teacher-correct",
-  "btn-teacher-incorrect",
-
-  // Incorrect Phase
-  "incorrect-revealed-answer",
-  "incorrect-explanation",
-  "btn-incorrect-next",
-
-  // Correct Phase
-  "correct-revealed-answer",
-  "correct-explanation",
-  "btn-correct-continue",
-
-  // Mystery Phase & PASS Target Selection
-  "mystery-card-elem",
-  "keep-pass-main-choice",
-  "btn-choice-keep",
-  "btn-choice-pass",
-  "pass-target-selection",
-  "pass-target-teams-grid",
-  "btn-pass-target-back",
-
-  // Reveal Phase
-  "reveal-pass-transfer-banner",
-  "reveal-headline",
-  "reveal-commentary",
-  "reveal-card-points",
-  "math-target-team-name",
-  "math-prev-score",
-  "math-new-score",
-  "math-passer-note",
-  "btn-reveal-next",
-
-  // Final Screen
-  "winner-headline",
-  "podium-rankings",
-  "btn-play-again",
-  "btn-gameover-menu",
-
-  // Modal
-  "modal-how-to-play",
-  "btn-close-rules",
-  "confetti-canvas"
+  'screen-main',
+  'screen-game',
+  'btn-brand-home',
+  'btn-sound-toggle',
+  'btn-theme-toggle',
+  'btn-fullscreen-toggle',
+  'btn-open-tips',
+  'btn-open-leaderboard',
+  'input-player-name',
+  'btn-next-player-name',
+  'duration-selector',
+  'select-category',
+  'deck-count-badge',
+  'toggle-speech-rec',
+  'btn-start-game',
+  'game-player-name',
+  'timer-box',
+  'game-timer-display',
+  'timer-progress-ring',
+  'game-score-display',
+  'game-survived-display',
+  'fb-yes',
+  'fb-no',
+  'fb-yeah',
+  'fb-nope',
+  'fb-yep',
+  'fb-nah',
+  'question-card',
+  'card-category',
+  'card-question-num',
+  'card-question-text',
+  'reaction-bubble',
+  'reaction-text',
+  'card-hint-text',
+  'btn-next-question',
+  'btn-catch-yes',
+  'btn-catch-no',
+  'btn-game-new-player',
+  'btn-game-tips',
+  'btn-game-home',
+  'modal-caught',
+  'caught-word-text',
+  'caught-funny-reaction',
+  'caught-score',
+  'caught-survived-count',
+  'caught-time-lasted',
+  'btn-caught-again',
+  'btn-caught-next-player',
+  'btn-caught-home',
+  'modal-victory',
+  'victory-rank-title',
+  'victory-score',
+  'victory-survived-count',
+  'victory-duration',
+  'btn-victory-again',
+  'btn-victory-next-player',
+  'btn-victory-home',
+  'modal-tips',
+  'btn-close-tips',
+  'btn-got-it-tips',
+  'tips-positive-list',
+  'tips-negative-list',
+  'tips-neutral-list',
+  'modal-leaderboard',
+  'btn-close-leaderboard',
+  'btn-close-leaderboard-bottom',
+  'leaderboard-tbody',
+  'leaderboard-empty',
+  'btnClearLeaderboard',
+  'confetti-canvas'
 ];
 
-console.log(`Checking ${requiredIds.length} critical element IDs...`);
 requiredIds.forEach(id => {
-  const exists = html.includes(`id="${id}"`);
-  assert(exists, `Element with id="${id}" exists`);
+  if (id === 'btnClearLeaderboard') {
+    if (!htmlContent.includes('id="btn-clear-leaderboard"')) {
+      errors.push(`Missing id="btn-clear-leaderboard" in index.html`);
+    }
+  } else if (!htmlContent.includes(`id="${id}"`)) {
+    errors.push(`Missing id="${id}" in index.html`);
+  }
 });
 
-// Check critical texts
-console.log("\nChecking essential texts and titles...");
-assert(html.includes("KEEP OR PASS"), "Contains title 'KEEP OR PASS'");
-assert(html.includes("Answer correctly. Take the risk. Win the game."), "Contains subtitle 'Answer correctly. Take the risk. Win the game.'");
-assert(html.includes("KEEP ✅"), "Contains KEEP button text");
-assert(html.includes("PASS ➡️"), "Contains PASS button text");
-assert(html.includes("TEACHER ANSWER CONTROL"), "Contains Teacher Control label");
-assert(html.includes("PASS TO WHICH TEAM?"), "Contains PASS Target Prompt label");
+// 2. Required Text / Content in index.html
+const requiredStrings = [
+  "DON'T SAY",
+  "YES OR NO!",
+  "Can you survive without saying YES or NO?",
+  "30",
+  "60",
+  "90",
+  "START GAME",
+  "FORBIDDEN WORDS:",
+  "NEXT QUESTION",
+  "I HEARD YES!",
+  "I HEARD NO!",
+  "NEW PLAYER",
+  "HOME",
+  "CAUGHT!",
+  "YOU SURVIVED!",
+  "QUESTIONS SURVIVED",
+  "SCORE"
+];
 
-console.log("\n=================================================");
-console.log(`📊 DOM VERIFICATION RESULTS: ${passedTests} Passed, ${failedTests} Failed`);
-console.log("=================================================");
+requiredStrings.forEach(str => {
+  if (!htmlContent.includes(str)) {
+    errors.push(`Missing expected text string: "${str}"`);
+  }
+});
 
-if (failedTests > 0) {
-  process.exit(1);
+// 3. CSS Themes verification
+if (!cssContent.includes('[data-theme="projector"]')) {
+  errors.push('CSS missing [data-theme="projector"] high-contrast styles');
+}
+if (!cssContent.includes('.forbidden-pill.caught-flash')) {
+  errors.push('CSS missing .forbidden-pill.caught-flash animation styles');
+}
+
+// 4. Web Audio methods verification
+const requiredAudioMethods = [
+  'playPop',
+  'playNext',
+  'playTick',
+  'playCaught',
+  'playVictory',
+  'playStart'
+];
+
+requiredAudioMethods.forEach(m => {
+  if (!audioContent.includes(m)) {
+    errors.push(`audio.js missing audio method: ${m}`);
+  }
+});
+
+if (errors.length === 0) {
+  console.log("✅ All 68 essential element IDs verified!");
+  console.log("✅ All required UI text strings and forbidden words verified!");
+  console.log("✅ Audio engine methods and CSS themes verified!");
+  console.log("\n🎉 ALL ASSET INTEGRITY CHECKS PASSED 100%!");
 } else {
-  console.log("✨ ALL DOM VERIFICATIONS PASSED!\n");
+  console.error("❌ ERRORS FOUND:");
+  errors.forEach(err => console.error("  - " + err));
+  process.exit(1);
 }
